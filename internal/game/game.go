@@ -131,11 +131,6 @@ func New(seed uint64) *Game {
 // gets faster as midnight approaches.
 func (g *Game) Speed() float64 { return 180 + 130*math.Min(g.t/Duration, 1) }
 
-// Wind is the sideways acceleration on a falling present, in pixels per second squared.
-func (g *Game) Wind() float64 {
-	return 55*math.Sin(g.t*0.5) + 35*math.Sin(g.t*1.3+1)
-}
-
 func (g *Game) sleighWorldX() float64 { return g.cam + sleighScreenX }
 
 // Multiplier is the score multiplier for the current combo, from 1 to 5.
@@ -194,10 +189,8 @@ func (g *Game) drop() {
 }
 
 func (g *Game) stepPresents(dt float64) {
-	wind := g.Wind()
 	alive := g.presents[:0]
 	for _, p := range g.presents {
-		p.vx += wind * dt
 		p.vy += gravity * dt
 		p.x += p.vx * dt
 		p.y += p.vy * dt

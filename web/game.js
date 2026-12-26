@@ -266,7 +266,7 @@ function drawGrinch(c) {
   // legs
   const leg = (ph, col) => {
     ctx.strokeStyle = col; ctx.lineWidth = 7;
-    const fx = air ? (ph ? -12 : 8) : 15 * Math.sin(p + ph), fy = air ? -12 : -3 - 8 * Math.max(0, Math.cos(p + ph));
+    const fx = air ? (ph ? -12 : 8) : 15 * Math.sin(p + ph), fy = air ? -12 : -3 - 8 * Math.max(0, -Math.cos(p + ph));
     ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(fx * 0.55, (-26 + fy) / 2 - 2); ctx.lineTo(fx, fy); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(fx - 3, fy + 1, 8, 4, 0, 0, 7); ctx.fill();
   };
@@ -299,26 +299,22 @@ function drawGrinch(c) {
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-8, -75, 13, 3.4, -0.2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(21, -75, 4.5, 0, 7); ctx.fill();
   // front arm: pumping while he runs, stretched up at the sleigh while he leaps
   ctx.strokeStyle = FUR; ctx.lineWidth = 5.5;
-  const ax = air ? -24 : -16 + 8 * Math.sin(p), ay = air ? -80 : -38 + 5 * Math.cos(p);
+  const ax = air ? -24 : -16 - 8 * Math.sin(p), ay = air ? -80 : -38 + 5 * Math.cos(p);
   ctx.beginPath(); ctx.moveTo(-3, -50); ctx.lineTo((ax - 3) * 0.6 - 3, (ay - 50) * 0.5 - 50 * 0.5 - 0); ctx.lineTo(ax, ay); ctx.stroke();
   ctx.fillStyle = FUR; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, 7); ctx.fill();
   ctx.restore();
 }
-// A dotted guide showing where a present dropped now would land. Seen from the
-// sleigh the village stands still, so only gravity and the wind bend the path.
+// A dotted guide showing where a present dropped now would land. A present keeps
+// the sleigh's speed, so it falls straight down over the village.
 function drawAim(v) {
   if (v.phase !== "playing" || v.ammo < 1) return;
-  let x = SLEIGH_X, y = v.sleighY + 30, vx = 0, vy = 0;
-  ctx.fillStyle = "rgba(255,255,255,.4)";
-  for (let i = 0; i < 90 && y < GROUND; i++) {
-    vx += v.wind * 0.03; vy += GRAVITY * 0.03; x += vx * 0.03; y += vy * 0.03;
-    if (i % 2 === 0) ctx.fillRect(x, y, 3, 3);
-  }
+  ctx.fillStyle = "rgba(255,255,255,.45)";
+  for (let y = v.sleighY + 36; y < GROUND; y += 14) ctx.fillRect(SLEIGH_X - 1, y, 3, 5);
 }
-function drawSnow(dt, wind) {
+function drawSnow(dt) {
   ctx.fillStyle = "#fff";
   for (const f of flakes) {
-    f.y += 40 * f.z * dt; f.x += (wind * 0.15 - 30) * f.z * dt;
+    f.y += 40 * f.z * dt; f.x -= 30 * f.z * dt;
     if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
     if (f.x < -4) f.x = W + 4;
     ctx.globalAlpha = 0.5 + f.z * 0.3; ctx.fillRect(f.x, f.y, 2 * f.z, 2 * f.z);
@@ -365,13 +361,6 @@ function drawHud(v) {
     ctx.fillStyle = i < v.ammo ? "#3aa0ff" : "rgba(255,255,255,.15)"; ctx.fillRect(22 + i * 22, H - 36, 16, 16);
     ctx.fillStyle = i < v.ammo ? "#ffd34d" : "rgba(255,255,255,.1)"; ctx.fillRect(29 + i * 22, H - 36, 2, 16);
   }
-  // wind, bottom right: the arrow shows which way it pushes falling presents
-  ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(W - 170, H - 58, 156, 48, 10); ctx.fill();
-  ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("WIND", W - 160, H - 43);
-  const cx = W - 92, len = 8 + Math.min(1, Math.abs(v.wind) / 90) * 44, dir = v.wind >= 0 ? 1 : -1;
-  ctx.strokeStyle = "#7de3ff"; ctx.fillStyle = "#7de3ff"; ctx.lineWidth = 4; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(cx - dir * len, H - 24); ctx.lineTo(cx + dir * len, H - 24); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx + dir * (len + 9), H - 24); ctx.lineTo(cx + dir * (len - 3), H - 31); ctx.lineTo(cx + dir * (len - 3), H - 17); ctx.fill();
 }
 
 // ---- frame -------------------------------------------------------------
@@ -413,7 +402,7 @@ function render(dt) {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.save();
   if (shake > 0) { shake -= dt; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
-  const v = view || { scroll: t * 120, houses: [], presents: [], hazards: [], wind: 0, sleighY: 160, sleighVY: 0, invuln: 0, lives: 5, ammo: 8, score: 0, best: 0, combo: 0, multiplier: 1, left: 90, time: 0, phase: "idle", events: [] };
+  const v = view || { scroll: t * 120, houses: [], presents: [], hazards: [], sleighY: 160, sleighVY: 0, invuln: 0, lives: 5, ammo: 8, score: 0, best: 0, combo: 0, multiplier: 1, left: 90, time: 0, phase: "idle", events: [] };
   drawSky(v.scroll); drawGround();
   for (const h of v.houses) drawHouse(h, v.scroll);
   drawTrees(v.scroll, v.houses);
@@ -421,7 +410,7 @@ function render(dt) {
   for (const c of v.hazards) drawGrinch(c);
   for (const p of v.presents) drawPresent(p);
   drawSleigh(v);
-  drawParticles(dt); drawSnow(dt, v.wind); drawPopups(dt);
+  drawParticles(dt); drawSnow(dt); drawPopups(dt);
   ctx.restore();
   if (flash > 0) { ctx.fillStyle = `rgba(255,60,60,${flash})`; ctx.fillRect(0, 0, W, H); flash -= dt; }
   if (view) drawHud(view);
