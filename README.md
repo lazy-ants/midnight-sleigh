@@ -12,7 +12,7 @@ It is 23:58:30 on New Year's Eve. Fly the sleigh over a snowy village and drop p
 - A present that lands in a chimney scores 100. Land it in the middle for a perfect delivery (+50) and three presents back in the sack.
 - Chained deliveries raise the multiplier up to ×5. A miss or a hit resets the chain.
 - The dotted line shows where a present would land.
-- The Grinch runs along the snow with a sack of stolen presents and leaps at the sleigh. If he touches you it costs a life, so fly out of the way after he jumps. A present dropped on him melts his heart: he goes away happy and you get 25 points.
+- Little Grinches on rocket packs fly head-on at the sleigh, like objects rushing at a plane, and drift towards your height. A touch costs a life, so change height in time. A present dropped on one melts his heart: he goes away happy and you get 25 points.
 - The panel at the bottom left shows the presents you have left.
 - The sack holds 8 presents and refills slowly. Chimneys get narrower and the night gets faster as midnight gets closer.
 - Reach 00:00:00 with lives left for 500 points each.

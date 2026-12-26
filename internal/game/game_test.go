@@ -161,7 +161,7 @@ func TestLosingTheLastLifeEndsTheNight(t *testing.T) {
 
 func TestPresentWinsOverTheGrinch(t *testing.T) {
 	g := quiet()
-	g.hazards = []hazard{{x: 800, y: 200, r: 16, jumped: true}}
+	g.hazards = []hazard{{x: 800, y: 200, r: 16}}
 	g.presents = []present{{x: 800, y: 205}}
 	g.stepPresents(0.001)
 	if len(g.hazards) != 0 || g.score != 25 || g.grinches != 1 {
@@ -267,7 +267,7 @@ func TestViewUsesScreenCoordinates(t *testing.T) {
 	}
 }
 
-func TestGrinchRunsOnTheSnowAtFirst(t *testing.T) {
+func TestGrinchesFlyInFromTheFront(t *testing.T) {
 	g := New(5)
 	g.houses, g.nextHouseX = nil, 1e9
 	g.nextHazard = 0
@@ -275,62 +275,55 @@ func TestGrinchRunsOnTheSnowAtFirst(t *testing.T) {
 	if len(g.hazards) != 1 {
 		t.Fatalf("hazards = %d", len(g.hazards))
 	}
-	if h := g.hazards[0]; h.y != grinchCentreY || h.jumped {
-		t.Fatalf("a new Grinch should run on the ground, got y=%v jumped=%v", h.y, h.jumped)
+	h := g.hazards[0]
+	if h.x < g.cam+Width || h.vx >= 0 {
+		t.Fatalf("x=%v vx=%v: a Grinch must start beyond the right edge and fly left", h.x, h.vx)
+	}
+	if h.y < grinchMinY || h.y > grinchMaxY {
+		t.Fatalf("y = %v, outside the flying band", h.y)
 	}
 }
 
-func TestGrinchLeapsUpToTheSleighAndLands(t *testing.T) {
+func TestGrinchDriftsTowardsTheSleighHeight(t *testing.T) {
 	g := quiet()
-	g.sleighY = 150
-	g.hazards = []hazard{{x: g.sleighWorldX() + 900, y: grinchCentreY, vx: -100, r: grinchRadius}}
-	sawJump, topped := false, false
-	for range 400 {
-		g.Step(0.01, Input{})
-		if len(g.hazards) == 0 {
-			break
-		}
-		h := g.hazards[0]
-		sawJump = sawJump || h.jumped
-		topped = topped || h.y < grinchCentreY-200
+	g.sleighY = 100
+	g.hazards = []hazard{{x: g.sleighWorldX() + 800, y: 350, vx: -100, r: grinchRadius}}
+	g.Step(0.5, Input{}) // capped to one short step, then a few more
+	for range 20 {
+		g.Step(0.05, Input{})
 	}
-	if !sawJump || !topped {
-		t.Fatalf("jumped=%v rose high=%v", sawJump, topped)
+	if y := g.hazards[0].y; y >= 350 || y <= 100 {
+		t.Fatalf("y = %v, want it to have moved up from 350 without overshooting", y)
 	}
 }
 
-func TestGrinchReachesTheSleighIfItStaysPut(t *testing.T) {
+func TestGrinchHitsASleighThatStaysPut(t *testing.T) {
 	g := quiet()
-	g.sleighY = 150
-	g.hazards = []hazard{{x: g.sleighWorldX() + 900, y: grinchCentreY, vx: -100, r: grinchRadius}}
+	g.hazards = []hazard{{x: g.sleighWorldX() + 900, y: g.sleighY, vx: -100, r: grinchRadius}}
 	for range 800 {
 		g.Step(0.01, Input{})
 	}
 	if g.lives != MaxLives-1 {
-		t.Fatalf("lives = %d, a Grinch that leapt at a still sleigh must connect", g.lives)
+		t.Fatalf("lives = %d, a Grinch flying straight at a still sleigh must connect", g.lives)
 	}
 }
 
-func TestGrinchCanBeDodgedByFlyingAway(t *testing.T) {
+func TestSleighDodgesByChangingHeight(t *testing.T) {
 	g := quiet()
 	g.sleighY = 100
-	g.hazards = []hazard{{x: g.sleighWorldX() + 900, y: grinchCentreY, vx: -100, r: grinchRadius}}
-	for i := range 800 {
-		in := Input{}
-		if g.hazards != nil && len(g.hazards) > 0 && g.hazards[0].jumped && i < 500 {
-			in.Down = true // dive under his leap
-		}
-		g.Step(0.01, in)
+	g.hazards = []hazard{{x: g.sleighWorldX() + 900, y: 100, vx: -100, r: grinchRadius}}
+	for range 800 {
+		g.Step(0.01, Input{Down: true})
 	}
 	if g.lives != MaxLives {
-		t.Fatalf("lives = %d, diving away after the leap should dodge him", g.lives)
+		t.Fatalf("lives = %d, diving away should dodge him", g.lives)
 	}
 }
 
-func TestPresentOnARunningGrinchWinsHimOver(t *testing.T) {
+func TestPresentOnAGrinchWinsHimOver(t *testing.T) {
 	g := quiet()
-	g.hazards = []hazard{{x: 700, y: grinchCentreY, vx: -100, r: grinchRadius}}
-	g.presents = []present{{x: 700, y: grinchCentreY - 30}}
+	g.hazards = []hazard{{x: 700, y: 300, vx: -100, r: grinchRadius}}
+	g.presents = []present{{x: 700, y: 285}}
 	g.stepPresents(0.001)
 	if len(g.hazards) != 0 || g.grinches != 1 {
 		t.Fatalf("hazards=%d grinches=%d", len(g.hazards), g.grinches)
