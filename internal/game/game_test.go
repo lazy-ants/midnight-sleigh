@@ -368,3 +368,16 @@ func TestViewWidthIsClamped(t *testing.T) {
 		t.Fatalf("viewW = %v, want the maximum %v", g.viewW, MaxViewWidth)
 	}
 }
+
+func TestViewShowsHousesOnlyWithinTheScreenWidth(t *testing.T) {
+	g := quiet()
+	g.cam = 1000
+	g.houses = []house{{x: 2300, w: 100, h: 80, chimneyW: 30}} // 1300 px right of the left edge
+	if n := len(g.View().Houses); n != 0 {
+		t.Fatalf("a standard screen should not list a house 1300 px away, got %d", n)
+	}
+	g.SetViewWidth(1400)
+	if n := len(g.View().Houses); n != 1 {
+		t.Fatalf("a 1400 px wide screen should list it, got %d", n)
+	}
+}
