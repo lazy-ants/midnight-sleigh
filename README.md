@@ -5,15 +5,16 @@
 
 It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and drop presents down the chimneys before midnight strikes, while little Grinches on rocket packs try to snatch the presents. A small browser game whose rules are written in Go and run as WebAssembly.
 
-![A sleigh full of presents flies over a village of lit houses and Christmas trees while a Grinch on a rocket pack flies towards it](docs/screenshot.jpg)
+![A sleigh full of presents flies over a village of lit houses and Christmas trees while a Grinch on a rocket pack flies towards it](docs/screenshot-night.jpg)
 
 **Play it:** https://lazy-ants.github.io/midnight-sleigh/
 
 ## How to play
 
-- **Keyboard:** `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen. A mouse click also drops a present.
-- **Phone or tablet:** hold **▲** or **▼** on the left to fly and tap **DROP** on the right. You can use both thumbs at once. The button in the top right corner enters full screen.
+- **Keyboard:** `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen, `P` or `Esc` pauses, `M` switches the sound off. A mouse click also drops a present.
+- **Phone or tablet:** hold **▲** or **▼** on the left to fly and tap **DROP** on the right. You can use both thumbs at once. The buttons in the top right corner enter full screen, pause and switch the sound off.
 - **Landscape only:** the game asks you to turn an upright phone and pauses until you do. It also tries to lock the screen to landscape when it goes full screen. On an iPhone, Safari cannot go full screen from a page, so tap Share, then Add to Home Screen, and open it from there.
+- The game pauses by itself when its tab or window is in the background.
 - The game fills the whole window: a wider screen shows more of the village, a taller one more sky.
 - A present keeps the sleigh's forward speed, so it lands ahead of where you let it go: release it a little before the chimney.
 - Grinches fly straight at the sleigh and drift towards your height. A touch costs a life, so change height in time. A present dropped on one melts his heart: he goes away happy.
@@ -28,6 +29,8 @@ It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and dr
 | Reaching 00:00:00 | 500 per life left |
 
 You have 5 lives. The night gets faster and the chimneys narrower as midnight gets closer. Your best score is kept in your browser only.
+
+If a phone shows a new page with old behaviour, the build number on the start card tells you which files it has: the build adds a checksum to every file URL, so a reload always fetches matching files.
 
 ## Run it locally
 
