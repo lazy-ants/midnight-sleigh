@@ -242,35 +242,66 @@ function drawPresent(p) {
   ctx.fillStyle = "#ffd34d"; ctx.fillRect(-1.5, -7, 3, 14); ctx.fillRect(-7, -1.5, 14, 3);
   ctx.restore();
 }
-// The Grinch drifts by under a green balloon, sneering. A present melts his heart.
+// The Grinch, seen from the side. He runs along the snow with a sack of stolen
+// presents, and leaps at the sleigh. A present dropped on him melts his heart.
 function drawGrinch(c) {
-  const sway = Math.sin(t * 3 + c.x * 0.02) * 4;
-  ctx.save(); ctx.translate(c.x, c.y + sway);
-  // balloon
-  ctx.fillStyle = "#e8383d"; ctx.beginPath(); ctx.ellipse(0, -52, 24, 28, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#2fbf71"; ctx.beginPath(); ctx.ellipse(0, -52, 9, 28, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(-10, -62, 5, 9, -0.4, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#f4e3b0"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -26); ctx.lineTo(-4, -8); ctx.moveTo(9, -26); ctx.lineTo(4, -8); ctx.stroke();
-  // body in a stolen red coat
-  ctx.fillStyle = "#7ec850"; ctx.beginPath(); ctx.ellipse(0, 14, 14, 15, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#d62828"; ctx.beginPath(); ctx.ellipse(0, 18, 12, 11, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.fillRect(-12, 16, 24, 4);
-  // arms
-  ctx.strokeStyle = "#6bb544"; ctx.lineWidth = 4; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-10, 10); ctx.lineTo(-9, -6); ctx.moveTo(10, 10); ctx.lineTo(9, -6); ctx.stroke();
-  // head
-  ctx.fillStyle = "#7ec850"; ctx.beginPath(); ctx.ellipse(0, -2, 13, 12, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#6bb544"; ctx.beginPath(); ctx.arc(-9, -9, 3, 0, 7); ctx.arc(9, -9, 3, 0, 7); ctx.arc(0, -13, 3, 0, 7); ctx.fill();
-  // eyes
-  ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.ellipse(-5, -4, 4, 3, -0.3, 0, 7); ctx.ellipse(5, -4, 4, 3, 0.3, 0, 7); ctx.fill();
-  ctx.fillStyle = "#c1121f"; ctx.beginPath(); ctx.arc(-4.5, -4, 1.4, 0, 7); ctx.arc(4.5, -4, 1.4, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#2a5a1a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-10, -9); ctx.lineTo(-2, -6); ctx.moveTo(10, -9); ctx.lineTo(2, -6); ctx.stroke();
-  // grin
-  ctx.fillStyle = "#2a1414"; ctx.beginPath(); ctx.moveTo(-7, 3); ctx.quadraticCurveTo(0, 11, 7, 3); ctx.quadraticCurveTo(0, 5, -7, 3); ctx.fill();
-  ctx.fillStyle = "#fff"; for (let i = -4; i <= 4; i += 4) ctx.fillRect(i - 1, 4, 2, 2);
-  // crooked hat
-  ctx.fillStyle = "#e23b3b"; ctx.beginPath(); ctx.moveTo(-11, -11); ctx.lineTo(8, -12); ctx.quadraticCurveTo(14, -22, 20, -14); ctx.lineTo(-6, -22); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.fillRect(-12, -13, 22, 4); ctx.beginPath(); ctx.arc(20, -14, 3, 0, 7); ctx.fill();
+  const air = c.y < GROUND - 40;
+  const p = t * 18 + c.x * 0.05;
+  ctx.save(); ctx.translate(c.x, c.y + 36); ctx.scale(1.2, 1.2);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (!air) { ctx.fillStyle = "rgba(10,10,40,.25)"; ctx.beginPath(); ctx.ellipse(0, 0, 20, 4, 0, 0, 7); ctx.fill(); }
+  const FUR = "#7ec850", DARK = "#4f9a30", LIGHT = "#b4e27a";
+  const bounce = air ? 0 : Math.abs(Math.sin(p)) * -3;
+  ctx.translate(0, bounce);
+  // sack of stolen presents on his back
+  ctx.fillStyle = "#8a5a2b"; ctx.beginPath(); ctx.ellipse(17, -50, 17, 16, 0.3, 0, 7); ctx.fill();
+  ctx.fillStyle = "#a8743a"; ctx.beginPath(); ctx.ellipse(13, -54, 8, 7, 0.3, 0, 7); ctx.fill();
+  [["#ff4d6d", 10, -68, -0.3], ["#3aa0ff", 20, -70, 0.25], ["#ffd34d", 28, -64, 0.6]].forEach(([col, x, y, rot]) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = col; ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = "#fff"; ctx.fillRect(-1, -6, 2, 12); ctx.fillRect(-6, -1, 12, 2); ctx.restore();
+  });
+  ctx.fillStyle = "#c9302c"; ctx.fillRect(7, -62, 20, 4);
+  // back arm holding the sack
+  ctx.strokeStyle = DARK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(4, -48); ctx.lineTo(12, -58); ctx.stroke();
+  // legs
+  const leg = (ph, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 7;
+    const fx = air ? (ph ? -12 : 8) : 15 * Math.sin(p + ph), fy = air ? -12 : -3 - 8 * Math.max(0, Math.cos(p + ph));
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(fx * 0.55, (-26 + fy) / 2 - 2); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(fx - 3, fy + 1, 8, 4, 0, 0, 7); ctx.fill();
+  };
+  leg(Math.PI, DARK);
+  // body
+  ctx.fillStyle = FUR; ctx.beginPath(); ctx.ellipse(0, -42, 13, 19, 0.15, 0, 7); ctx.fill();
+  ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(-4, -38, 8, 13, 0.15, 0, 7); ctx.fill();
+  ctx.strokeStyle = DARK; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = -3; i <= 3; i++) { ctx.moveTo(8, -42 + i * 5); ctx.lineTo(13, -40 + i * 5); }
+  ctx.stroke();
+  leg(0, FUR);
+  // head, leaning into the run
+  ctx.fillStyle = FUR; ctx.beginPath(); ctx.ellipse(-7, -68, 13, 12, -0.15, 0, 7); ctx.fill();
+  ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(-18, -64, 9, 7, 0, 0, 7); ctx.fill();
+  // fur tufts and ears
+  ctx.fillStyle = DARK; ctx.beginPath();
+  ctx.moveTo(-14, -77); ctx.lineTo(-11, -88); ctx.lineTo(-6, -79); ctx.lineTo(-2, -87); ctx.lineTo(2, -76); ctx.closePath(); ctx.fill();
+  // eye: yellow with a red ring and an angry brow
+  ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.ellipse(-13, -70, 5.5, 4.5, -0.25, 0, 7); ctx.fill();
+  ctx.fillStyle = "#d00000"; ctx.beginPath(); ctx.arc(-15, -70, 2.4, 0, 7); ctx.fill();
+  ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(-15.5, -70, 1.1, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#1f3d12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -79); ctx.lineTo(-20, -72); ctx.stroke();
+  // nose and a wide sneer full of teeth
+  ctx.fillStyle = DARK; ctx.beginPath(); ctx.ellipse(-25, -67, 3, 2.4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#2a0d0d"; ctx.beginPath(); ctx.moveTo(-26, -61); ctx.quadraticCurveTo(-16, -52, -5, -62); ctx.quadraticCurveTo(-16, -58, -26, -61); ctx.fill();
+  ctx.fillStyle = "#fff"; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-23 + i * 3.6, -59.5 + (i % 2) * 0.6); ctx.lineTo(-21.5 + i * 3.6, -56); ctx.lineTo(-20 + i * 3.6, -59.5); ctx.fill(); }
+  // stolen Santa hat, flopping behind him
+  ctx.fillStyle = "#e23b3b"; ctx.beginPath(); ctx.moveTo(-17, -76); ctx.quadraticCurveTo(-6, -92, 14, -84); ctx.quadraticCurveTo(18, -82, 20, -76);
+  ctx.quadraticCurveTo(6, -82, 0, -75); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-8, -75, 13, 3.4, -0.2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(21, -75, 4.5, 0, 7); ctx.fill();
+  // front arm: pumping while he runs, stretched up at the sleigh while he leaps
+  ctx.strokeStyle = FUR; ctx.lineWidth = 5.5;
+  const ax = air ? -24 : -16 + 8 * Math.sin(p), ay = air ? -80 : -38 + 5 * Math.cos(p);
+  ctx.beginPath(); ctx.moveTo(-3, -50); ctx.lineTo((ax - 3) * 0.6 - 3, (ay - 50) * 0.5 - 50 * 0.5 - 0); ctx.lineTo(ax, ay); ctx.stroke();
+  ctx.fillStyle = FUR; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, 7); ctx.fill();
   ctx.restore();
 }
 // A dotted guide showing where a present dropped now would land. Seen from the
@@ -327,15 +358,20 @@ function drawHud(v) {
   ctx.fillStyle = v.left < 10 ? (Math.floor(t * 4) % 2 ? "#ffd34d" : "#fff") : "#fff";
   ctx.fillText(clock(v.left), W / 2, 40);
   for (let i = 0; i < 5; i++) heart(W - 28 - i * 30, 30, i < v.lives);
-  ctx.fillStyle = "rgba(8,12,36,.8)"; ctx.beginPath(); ctx.roundRect(14, H - 44, 8 * 22 + 12, 34, 10); ctx.fill();
+  // sack of presents, bottom left
+  ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(14, H - 58, 8 * 22 + 12, 48, 10); ctx.fill();
+  ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("PRESENTS LEFT", 24, H - 43);
   for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i < v.ammo ? "#3aa0ff" : "rgba(255,255,255,.15)"; ctx.fillRect(22 + i * 22, H - 34, 16, 16);
-    ctx.fillStyle = i < v.ammo ? "#ffd34d" : "rgba(255,255,255,.1)"; ctx.fillRect(29 + i * 22, H - 34, 2, 16);
+    ctx.fillStyle = i < v.ammo ? "#3aa0ff" : "rgba(255,255,255,.15)"; ctx.fillRect(22 + i * 22, H - 36, 16, 16);
+    ctx.fillStyle = i < v.ammo ? "#ffd34d" : "rgba(255,255,255,.1)"; ctx.fillRect(29 + i * 22, H - 36, 2, 16);
   }
-  ctx.fillStyle = "rgba(8,12,36,.8)"; ctx.beginPath(); ctx.roundRect(W - 150, H - 44, 136, 34, 10); ctx.fill();
-  ctx.textAlign = "right"; ctx.font = "14px system-ui"; ctx.fillStyle = "#c9d4ff";
-  const dir = v.wind >= 0 ? "→" : "←";
-  ctx.fillText(`wind ${dir.repeat(Math.max(1, Math.round(Math.abs(v.wind) / 30)))}`, W - 26, H - 22);
+  // wind, bottom right: the arrow shows which way it pushes falling presents
+  ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(W - 170, H - 58, 156, 48, 10); ctx.fill();
+  ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("WIND", W - 160, H - 43);
+  const cx = W - 92, len = 8 + Math.min(1, Math.abs(v.wind) / 90) * 44, dir = v.wind >= 0 ? 1 : -1;
+  ctx.strokeStyle = "#7de3ff"; ctx.fillStyle = "#7de3ff"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx - dir * len, H - 24); ctx.lineTo(cx + dir * len, H - 24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + dir * (len + 9), H - 24); ctx.lineTo(cx + dir * (len - 3), H - 31); ctx.lineTo(cx + dir * (len - 3), H - 17); ctx.fill();
 }
 
 // ---- frame -------------------------------------------------------------

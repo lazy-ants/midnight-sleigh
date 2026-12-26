@@ -36,6 +36,9 @@ const (
 	chimneyHeight = 28.0
 	presentRadius = 6.0
 	hazardHitDist = 30.0 // sleigh body radius used for hazard collisions
+	grinchRadius  = 26.0
+	grinchCentreY = GroundY - 36.0 // the centre of a Grinch standing on the snow
+	jumpGravity   = 900.0
 )
 
 // Phase is where the game is in its life.
@@ -74,9 +77,13 @@ func (h house) chimneyTop() float64 { return h.roofY() - chimneyHeight }
 
 type present struct{ x, y, vx, vy float64 }
 
+// hazard is the Grinch. He runs along the snow towards the sleigh and, when he
+// is close enough to arrive under it at the top of his jump, leaps.
 type hazard struct {
-	x, y, vx float64
+	x, y, vx float64 // world x, centre y, ground speed in world pixels per second
+	vy       float64
 	r        float64
+	jumped   bool
 }
 
 // Game is one run of the night.
@@ -274,23 +281,51 @@ func (g *Game) winOver(p present) bool {
 func (g *Game) stepHazards(dt float64) {
 	g.nextHazard -= dt
 	if g.nextHazard <= 0 {
-		// Gaps shrink from about 2.4 s to 1.2 s over the night.
-		g.nextHazard = 2.4 - 1.2*math.Min(g.t/Duration, 1) + g.rng.Float64()*0.6
+		// Gaps shrink from about 3.6 s to 1.9 s over the night.
+		g.nextHazard = 3.6 - 1.7*math.Min(g.t/Duration, 1) + g.rng.Float64()*0.8
 		g.hazards = append(g.hazards, hazard{
-			x:  g.cam + Width + 40,
-			y:  sleighMinY + g.rng.Float64()*(sleighMaxY-sleighMinY+40),
+			x:  g.cam + Width + 60,
+			y:  grinchCentreY,
 			vx: -(70 + g.rng.Float64()*90),
-			r:  20,
+			r:  grinchRadius,
 		})
 	}
 	sx, sy := g.sleighWorldX(), g.sleighY
 	for i := range g.hazards {
 		h := &g.hazards[i]
 		h.x += h.vx * dt
+		g.leap(h)
+		if h.jumped {
+			h.vy += jumpGravity * dt
+			h.y += h.vy * dt
+			if h.y >= grinchCentreY && h.vy > 0 {
+				h.y, h.vy = grinchCentreY, 0 // landed, and keeps running
+			}
+		}
 		if g.invuln == 0 && math.Hypot(h.x-sx, h.y-sy) < h.r+hazardHitDist {
 			g.hit(h.x-g.cam, h.y)
 			h.x = g.cam - 1000 // gone; culled below
 		}
+	}
+}
+
+// leap makes a Grinch jump once, at the moment that lets him reach the sleigh's
+// current height just as he is below it. Moving the sleigh after he has leapt
+// is how the player dodges.
+func (g *Game) leap(h *hazard) {
+	if h.jumped {
+		return
+	}
+	rise := grinchCentreY - g.sleighY
+	if rise <= 0 {
+		return
+	}
+	speed := math.Sqrt(2 * jumpGravity * rise)
+	toApex := speed / jumpGravity
+	closing := g.Speed() - h.vx // how fast he approaches the sleigh on the screen
+	if h.x-g.sleighWorldX() <= closing*toApex {
+		h.jumped = true
+		h.vy = -speed
 	}
 }
 
