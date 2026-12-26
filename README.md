@@ -39,6 +39,7 @@ You need Go 1.26 or newer. There are no other dependencies.
 ```sh
 make serve    # builds dist/ and serves it on http://localhost:8080
 make test     # go vet and go test -race
+make smoke    # builds dist/ and plays a few frames of the wasm in Node (Node 18 or newer)
 make web      # only builds dist/
 ```
 

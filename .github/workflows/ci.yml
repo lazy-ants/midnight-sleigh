@@ -19,3 +19,5 @@ jobs:
         run: GOOS=js GOARCH=wasm go vet ./cmd/...
       - name: The WebAssembly build compiles
         run: make web
+      - name: Play a few frames of the built game in Node
+        run: node scripts/smoke.mjs
