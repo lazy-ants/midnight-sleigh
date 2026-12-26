@@ -573,7 +573,13 @@ function lockLandscape() { try { screen.orientation.lock("landscape").catch(() =
 if (canFullscreen) fsButton.style.display = "grid";
 fsButton.addEventListener("click", toggleFullscreen);
 document.addEventListener("fullscreenchange", () => { fsButton.textContent = isFullscreen() ? "✕" : "⛶"; });
-if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.standalone) document.getElementById("iosHint").hidden = false;
+if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.standalone) {
+  const help = document.getElementById("iosHelp");
+  const open = document.getElementById("iosBtn");
+  open.hidden = false;
+  open.addEventListener("click", () => { help.hidden = false; });
+  document.getElementById("iosClose").addEventListener("click", () => { help.hidden = true; });
+}
 addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }

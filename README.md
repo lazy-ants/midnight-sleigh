@@ -13,7 +13,7 @@ It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and dr
 
 - **Keyboard:** `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen, `P` or `Esc` pauses, `M` switches the sound off. A mouse click also drops a present.
 - **Phone or tablet:** hold **▲** or **▼** on the left to fly and tap **DROP** on the right. You can use both thumbs at once. The buttons in the top right corner enter full screen, pause and switch the sound off.
-- **Landscape only:** the game asks you to turn an upright phone and pauses until you do. It also tries to lock the screen to landscape when it goes full screen. On an iPhone, Safari cannot go full screen from a page, so tap Share, then Add to Home Screen, and open it from there.
+- **Landscape only:** the game asks you to turn an upright phone and pauses until you do. It also tries to lock the screen to landscape when it goes full screen. On an iPhone, Safari cannot go full screen from a page, so the start card has a **Play in full screen on iPhone** button that shows how: Share, then Add to Home Screen, and open the game from there.
 - The game pauses by itself when its tab or window is in the background.
 - The game fills the whole window: a wider screen shows more of the village, a taller one more sky.
 - A present keeps the sleigh's forward speed, so it lands ahead of where you let it go: release it a little before the chimney.

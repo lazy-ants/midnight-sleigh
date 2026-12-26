@@ -28,6 +28,13 @@
   #go:disabled { opacity: .5; cursor: wait; }
   #stats { font-size: 1.1rem; color: #fff; }
   .touch-only { display: none; }
+  .link { margin-top: 10px; background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: .9rem; }
+  #iosHelp { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(5,3,25,.92); padding: 12px; overflow: auto; }
+  #iosHelp[hidden] { display: none; }
+  #iosHelp .card { max-width: 440px; background: #231a5c; border: 2px solid #ffd54a; border-radius: 18px; padding: 16px 20px; color: #fff; }
+  #iosHelp h2 { margin: 0 0 8px; font-size: 1.2rem; color: #ffd54a; }
+  #iosHelp ol { margin: 0 0 12px; padding-left: 1.3em; line-height: 1.5; }
+  #iosHelp kbd { background: #fff; color: #231a5c; border-radius: 6px; padding: 1px 7px; font: inherit; font-weight: 700; }
   #build { font-size: .72rem; opacity: .55; margin-bottom: 0; }
 
   /* On-screen controls, shown on touch screens only */
@@ -80,13 +87,24 @@
   <p class="touch-only"><b>▲ ▼</b> on the left fly up and down, <b>DROP</b> on the right drops a present.</p>
   <p class="more">A present keeps the sleigh's speed, so let it go a little before the chimney. The sack at the bottom left shows the presents you have left.</p>
   <p class="more">Centre hits and chains score more. Little Grinches on rocket packs fly straight at the sleigh; change height to dodge them, or drop a present on one to melt his heart.</p>
-  <p id="iosHint" class="more" hidden>On an iPhone, tap Share, then Add to Home Screen, to play in full screen.</p>
   <p id="build" class="more">build dev</p>
   <button id="go" disabled>Loading…</button>
+  <button id="iosBtn" class="link" hidden>Play in full screen on iPhone</button>
 </div></div>
 
 <div id="rotate"><div><span class="icon">📱</span><h1>Turn your phone</h1><p>Midnight Sleigh is played in landscape.</p></div></div>
 
+<div id="iosHelp" hidden>
+  <div class="card">
+    <h2>Play in full screen on iPhone</h2>
+    <ol>
+      <li>Tap <kbd>Share</kbd> (the square with an arrow) in Safari. In landscape it is in the <kbd>⋯</kbd> menu.</li>
+      <li>Choose <kbd>Add to Home Screen</kbd>, then <kbd>Add</kbd>.</li>
+      <li>Open <b>Midnight Sleigh</b> from your Home Screen. It starts without the Safari bars, in landscape.</li>
+    </ol>
+    <button id="iosClose">Got it</button>
+  </div>
+</div>
 <script src="wasm_exec.js"></script>
 <script src="game.js"></script>
 </body>
