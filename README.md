@@ -11,7 +11,9 @@ It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and dr
 
 ## How to play
 
-- `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen. On a phone, drag to fly and tap to drop.
+- **Keyboard:** `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen. A mouse click also drops a present.
+- **Phone or tablet:** hold **▲** or **▼** on the left to fly and tap **DROP** on the right. You can use both thumbs at once. The button in the top right corner enters full screen.
+- **Landscape only:** the game asks you to turn an upright phone and pauses until you do. It also tries to lock the screen to landscape when it goes full screen. On an iPhone, Safari cannot go full screen from a page, so tap Share, then Add to Home Screen, and open it from there.
 - The game fills the whole window: a wider screen shows more of the village, a taller one more sky.
 - A present keeps the sleigh's forward speed, so it lands ahead of where you let it go: release it a little before the chimney.
 - Grinches fly straight at the sleigh and drift towards your height. A touch costs a life, so change height in time. A present dropped on one melts his heart: he goes away happy.
@@ -41,7 +43,7 @@ make web      # only builds dist/
 
 - `internal/game` holds every rule: movement, falling presents, chimneys, Grinches, scoring and the clock. It has no rendering and no real clock, so a seed and an input always replay the same night.
 - `cmd/wasm` compiles that package to WebAssembly and exposes `newGame(seed)`, `setViewWidth(w)` and `step(dt, up, down, drop)`, which returns the current view as JSON.
-- `web/` draws that view on a canvas, plays the sounds and reads the keyboard and touch input. It contains no game rules.
+- `web/` draws that view on a canvas, plays the sounds and reads the keyboard, mouse and touch buttons. It also holds the web app manifest and icons, so the page can be added to a home screen. It contains no game rules.
 - `.github/workflows` runs the tests and the WebAssembly build on every push and publishes the page to GitHub Pages.
 
 ## Tests
