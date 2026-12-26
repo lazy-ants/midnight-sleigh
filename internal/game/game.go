@@ -14,6 +14,9 @@ const (
 	Width   = 960.0
 	Height  = 540.0
 	GroundY = 480.0
+
+	// MaxViewWidth is the widest screen the game adapts to, in playfield pixels.
+	MaxViewWidth = 1500.0
 )
 
 const (
@@ -35,7 +38,7 @@ const (
 	hitInvulnTime = 1.6
 	chimneyHeight = 28.0
 	presentRadius = 6.0
-	hazardHitDist = 30.0 // sleigh body radius used for hazard collisions
+	hazardHitDist = 24.0 // sleigh body radius used for hazard collisions
 	grinchRadius  = 18.0
 	grinchMinY    = 80.0
 	grinchMaxY    = 380.0
@@ -87,7 +90,8 @@ type hazard struct {
 
 // Game is one run of the night.
 type Game struct {
-	rng *rand.Rand
+	rng   *rand.Rand
+	viewW float64 // how much of the village the screen shows, Width or more
 
 	phase                       Phase
 	t                           float64
@@ -115,6 +119,7 @@ type Game struct {
 func New(seed uint64) *Game {
 	g := &Game{
 		rng:     rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
+		viewW:   Width,
 		phase:   Playing,
 		sleighY: 160,
 		lives:   MaxLives,
@@ -124,6 +129,13 @@ func New(seed uint64) *Game {
 	g.nextHazard = 5
 	g.fill()
 	return g
+}
+
+// SetViewWidth tells the game how wide the screen is in playfield pixels, so
+// houses and Grinches are made beyond its right edge on wide screens too.
+func (g *Game) SetViewWidth(w float64) {
+	g.viewW = math.Min(MaxViewWidth, math.Max(Width, w))
+	g.fill()
 }
 
 // Speed is how fast the village scrolls past, in pixels per second. The night
@@ -273,10 +285,10 @@ func (g *Game) winOver(p present) bool {
 func (g *Game) stepHazards(dt float64) {
 	g.nextHazard -= dt
 	if g.nextHazard <= 0 {
-		// Gaps shrink from about 3 s to 1.6 s over the night.
-		g.nextHazard = 3.0 - 1.4*math.Min(g.t/Duration, 1) + g.rng.Float64()*0.8
+		// Gaps shrink from about 4 s to 2.4 s over the night.
+		g.nextHazard = 4.0 - 1.6*math.Min(g.t/Duration, 1) + g.rng.Float64()*0.8
 		g.hazards = append(g.hazards, hazard{
-			x:  g.cam + Width + 60,
+			x:  g.cam + g.viewW + 60,
 			y:  grinchMinY + g.rng.Float64()*(grinchMaxY-grinchMinY),
 			vx: -(70 + g.rng.Float64()*90),
 			r:  grinchRadius,
@@ -306,7 +318,7 @@ func (g *Game) hit(x, y float64) {
 
 // fill makes houses until there are enough to cover the screen and a bit more.
 func (g *Game) fill() {
-	for g.nextHouseX < g.cam+Width+400 {
+	for g.nextHouseX < g.cam+g.viewW+400 {
 		w := 90 + g.rng.Float64()*60
 		// The chimney narrows from 36 to 24 pixels as the night goes on.
 		cw := 36 - 12*math.Min(g.t/Duration, 1)

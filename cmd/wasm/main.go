@@ -1,7 +1,7 @@
 //go:build js && wasm
 
 // Command wasm exposes the game to the page. The page calls newGame(seed) and
-// then step(dt, up, down, drop) once per frame; step returns the view as JSON.
+// setViewWidth(w) when the window changes, and step(dt, up, down, drop) once per frame; step returns the view as JSON.
 package main
 
 import (
@@ -16,6 +16,12 @@ func main() {
 
 	js.Global().Set("newGame", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		g = game.New(uint64(args[0].Float()))
+		return nil
+	}))
+	js.Global().Set("setViewWidth", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if g != nil {
+			g.SetViewWidth(args[0].Float())
+		}
 		return nil
 	}))
 	js.Global().Set("step", js.FuncOf(func(_ js.Value, args []js.Value) any {

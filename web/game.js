@@ -2,7 +2,10 @@
 // Rendering, input and sound for Midnight Sleigh. All rules live in the Go
 // module (compiled to WebAssembly); this file only draws the view it returns.
 
-const W = 960, H = 540, GROUND = 480, SLEIGH_X = 220, GRAVITY = 520;
+// The playfield is 960x540 and always fully visible. A wider window shows more of
+// the village to the right (W grows); a taller one shows more sky above (extra).
+let W = 960, H = 540, extra = 0;
+const WH = 540, GROUND = 480, SLEIGH_X = 220, GRAVITY = 520;
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 const overlay = document.getElementById("overlay");
@@ -10,12 +13,22 @@ const goButton = document.getElementById("go");
 
 let view = null;
 let scale = 1;
+let sized = "";
 function resize() {
-  const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
-  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = document.documentElement.clientWidth || window.innerWidth, ch = document.documentElement.clientHeight || window.innerHeight;
+  sized = `${cw}x${ch}@${window.devicePixelRatio}`;
+  canvas.style.width = cw + "px"; canvas.style.height = ch + "px";
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  const aspect = cw / ch;
+  if (aspect >= 16 / 9) { H = WH; W = Math.min(1500, WH * aspect); extra = 0; }
+  else { W = 960; H = W / aspect; extra = H - WH; }
   scale = canvas.width / W;
+  if (window.setViewWidth) window.setViewWidth(W);
 }
 addEventListener("resize", resize);
+addEventListener("orientationchange", resize);
+document.addEventListener("fullscreenchange", resize);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
 let running = false;
 let last = 0;
 let t = 0; // wall-clock seconds, for animation only
@@ -71,8 +84,8 @@ function firework() {
   burst(x, y, 70, 260, 1.4);
   sound("delivery");
 }
-const flakes = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: 0.4 + Math.random() * 0.9 }));
-const stars = Array.from({ length: 80 }, (_, i) => ({ x: (i * 197) % W, y: (i * 61) % 300, r: 0.6 + (i % 3) * 0.5, p: i }));
+const flakes = Array.from({ length: 140 }, () => ({ x: Math.random() * 1500, y: Math.random() * 900 - 360, z: 0.4 + Math.random() * 0.9 }));
+const stars = Array.from({ length: 160 }, (_, i) => ({ u: ((i * 197) % 1500) / 1500, v: ((i * 61) % 300) / 300, r: 0.6 + (i % 3) * 0.5, p: i }));
 
 // ---- helpers -----------------------------------------------------------
 function hash(n) { n = Math.imul(n ^ (n >>> 15), 2246822507); n = Math.imul(n ^ (n >>> 13), 3266489909); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
@@ -87,9 +100,9 @@ function clock(left) {
 
 // ---- scene -------------------------------------------------------------
 function drawSky(scroll) {
-  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+  const g = ctx.createLinearGradient(0, -extra, 0, GROUND);
   g.addColorStop(0, "#1a0f7a"); g.addColorStop(0.4, "#5a2fd6"); g.addColorStop(0.75, "#ff5fa2"); g.addColorStop(1, "#ffb347");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = g; ctx.fillRect(0, -extra, W, WH + extra);
   // aurora ribbons
   for (let k = 0; k < 3; k++) {
     const hue = [150, 180, 290][k];
@@ -102,23 +115,23 @@ function drawSky(scroll) {
   }
   for (const s of stars) {
     ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + s.p);
-    ctx.fillStyle = s.p % 5 === 0 ? "#ffe9a8" : "#fff"; ctx.fillRect(s.x, s.y, s.r + 0.4, s.r + 0.4);
+    ctx.fillStyle = s.p % 5 === 0 ? "#ffe9a8" : "#fff"; ctx.fillRect(s.u * W, s.v * (300 + extra) - extra, s.r + 0.4, s.r + 0.4);
   }
   ctx.globalAlpha = 1;
   // moon with a glow
-  const mg = ctx.createRadialGradient(780, 90, 10, 780, 90, 110);
+  const mx = W - 180, mg = ctx.createRadialGradient(mx, 90, 10, mx, 90, 110);
   mg.addColorStop(0, "rgba(255,246,200,.55)"); mg.addColorStop(1, "rgba(255,246,200,0)");
-  ctx.fillStyle = mg; ctx.fillRect(660, -20, 240, 220);
-  ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(780, 90, 34, 0, 7); ctx.fill();
-  ctx.fillStyle = "#e9dca0"; ctx.beginPath(); ctx.arc(770, 80, 6, 0, 7); ctx.arc(792, 100, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = mg; ctx.fillRect(mx - 120, -20 - extra, 240, 220 + extra);
+  ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(mx, 90, 34, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e9dca0"; ctx.beginPath(); ctx.arc(mx - 10, 80, 6, 0, 7); ctx.arc(mx + 12, 100, 4, 0, 7); ctx.fill();
   hills(scroll * 0.08, "#6a3fd0", 350, 60, 0.011);
   forest(scroll * 0.3, 0.55, "#1d6b5a", 410, 96);
   hills(scroll * 0.2, "#3d2a9a", 420, 40, 0.017);
 }
 function hills(offset, color, base, amp, freq) {
-  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, WH);
   for (let x = 0; x <= W; x += 12) ctx.lineTo(x, base - amp * (0.5 + 0.5 * Math.sin((x + offset) * freq)) - amp * 0.3 * Math.sin((x + offset) * freq * 2.7));
-  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.lineTo(W, WH); ctx.closePath(); ctx.fill();
 }
 // A row of distant fir trees that drifts slowly behind the village.
 function forest(offset, scale, color, base, spacing) {
@@ -133,9 +146,9 @@ function forest(offset, scale, color, base, spacing) {
   }
 }
 function drawGround() {
-  const g = ctx.createLinearGradient(0, GROUND, 0, H);
+  const g = ctx.createLinearGradient(0, GROUND, 0, WH);
   g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#bcd4ff");
-  ctx.fillStyle = g; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = g; ctx.fillRect(0, GROUND, W, WH - GROUND);
   ctx.fillStyle = "#9dbcf0"; ctx.fillRect(0, GROUND + 12, W, 2);
 }
 const LIGHTS = ["#ff4d6d", "#ffd34d", "#4dd0ff", "#7dff7a", "#ff8ad8"];
@@ -318,18 +331,35 @@ function drawGrinch(c) {
   ctx.restore();
 }
 // A dotted guide showing where a present dropped now would land. A present keeps
-// the sleigh's speed, so it falls straight down over the village.
-function drawAim(v) {
+// the sleigh's forward speed, so over the village it travels in an arc that ends
+// ahead of the sleigh. The mark is green when it would go down a chimney.
+function drawAim(v, houses) {
   if (v.phase !== "playing" || v.ammo < 1) return;
-  ctx.fillStyle = "rgba(255,255,255,.45)";
-  for (let y = v.sleighY + 36; y < GROUND; y += 14) ctx.fillRect(SLEIGH_X - 1, y, 3, 5);
+  const speed = 180 + 130 * Math.min(v.time / 90, 1);
+  let x = SLEIGH_X, y = v.sleighY + 30, end = null;
+  for (let i = 1; i < 120 && !end; i++) {
+    const dt = 0.02, px = x, py = y;
+    x = SLEIGH_X + speed * i * dt; y = v.sleighY + 30 + 0.5 * GRAVITY * (i * dt) ** 2;
+    for (const h of houses) {
+      const roof = GROUND - h.h, left = h.x + h.chimneyX;
+      if (x >= left && x <= left + h.chimneyW && y >= roof - 28 && !h.delivered) { end = { x, y: roof - 28, ok: true }; break; }
+      if (x >= h.x && x <= h.x + h.w && y >= roof) { end = { x, y: roof, ok: false }; break; }
+    }
+    if (!end && y >= GROUND) end = { x, y: GROUND, ok: false };
+    if (!end && i % 2 === 0) { ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  }
+  if (end) {
+    ctx.strokeStyle = end.ok ? "#7dff7a" : "rgba(255,255,255,.55)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(end.x, end.y - 2, 8 + (end.ok ? Math.sin(t * 8) * 1.5 : 0), 0, 7); ctx.stroke();
+  }
 }
 function drawSnow(dt) {
   ctx.fillStyle = "#fff";
   for (const f of flakes) {
     f.y += 40 * f.z * dt; f.x -= 30 * f.z * dt;
-    if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+    if (f.y > WH) { f.y = -extra - 4; f.x = Math.random() * W; }
     if (f.x < -4) f.x = W + 4;
+    if (f.x > W + 4) f.x = Math.random() * W;
     ctx.globalAlpha = 0.5 + f.z * 0.3; ctx.fillRect(f.x, f.y, 2 * f.z, 2 * f.z);
   }
   ctx.globalAlpha = 1;
@@ -411,6 +441,8 @@ function inputFor(v) {
   return [up, down, drop];
 }
 function frame(now) {
+  // Some browsers skip the resize event while a window is being moved or restored.
+  if (sized !== `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}@${window.devicePixelRatio}`) resize();
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
   if (running) {
     const [up, down, drop] = inputFor(view);
@@ -439,12 +471,13 @@ function render(dt) {
   if (scoreGain) scoreGain.life -= dt * 0.9;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.save();
+  ctx.translate(0, extra);
   if (shake > 0) { shake -= dt; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
   const v = view || { scroll: t * 120, houses: [], presents: [], hazards: [], sleighY: 160, sleighVY: 0, invuln: 0, lives: 5, ammo: 8, score: 0, best: 0, combo: 0, multiplier: 1, left: 90, time: 0, phase: "idle", events: [] };
   drawSky(v.scroll); drawGround();
   for (const h of v.houses) drawHouse(h, v.scroll);
   drawTrees(v.scroll, v.houses);
-  drawAim(v);
+  drawAim(v, v.houses);
   for (const c of v.hazards) drawGrinch(c);
   for (const p of v.presents) drawPresent(p);
   drawSleigh(v);
@@ -459,6 +492,7 @@ function render(dt) {
 function start() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { audio = null; } }
   window.newGame(Math.floor(Math.random() * 2 ** 32));
+  window.setViewWidth(W);
   particles = []; popups = []; keys.clear();
   shownScore = 0; lastScore = 0; scorePulse = 0; scoreGain = null;
   view = JSON.parse(window.step(0, false, false, false));
@@ -483,15 +517,17 @@ goButton.addEventListener("click", start);
 addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
+  if ((e.key === "f" || e.key === "F") && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
   keys.add(e.key);
 });
 addEventListener("keyup", e => keys.delete(e.key));
-function pointerPos(e) { const r = canvas.getBoundingClientRect(); return (e.clientY - r.top) * H / r.height; }
+function pointerPos(e) { const r = canvas.getBoundingClientRect(); return (e.clientY - r.top) * H / r.height - extra; }
 canvas.addEventListener("pointerdown", e => { pointerY = pointerPos(e); dropQueued = true; });
 canvas.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || e.buttons) pointerY = pointerPos(e); });
 addEventListener("pointerup", () => { pointerY = null; });
 
-window.onGameReady = () => { goButton.disabled = false; goButton.textContent = "Start the night"; };
+window.onGameReady = () => {
+  window.setViewWidth(W); goButton.disabled = false; goButton.textContent = "Start the night"; };
 resize();
 const go = new Go();
 WebAssembly.instantiateStreaming(fetch("game.wasm"), go.importObject)

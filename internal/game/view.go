@@ -52,7 +52,7 @@ func (g *Game) View() View {
 		Houses: []HouseView{}, Presents: []Point{}, Hazards: []Point{}, Events: append([]Event{}, g.events...),
 	}
 	for _, h := range g.houses {
-		if h.x-g.cam > Width || h.x+h.w-g.cam < 0 {
+		if h.x-g.cam > g.viewW || h.x+h.w-g.cam < 0 {
 			continue
 		}
 		v.Houses = append(v.Houses, HouseView{X: h.x - g.cam, W: h.w, H: h.h, ChimneyX: h.chimneyX, ChimneyW: h.chimneyW, Delivered: h.delivered})

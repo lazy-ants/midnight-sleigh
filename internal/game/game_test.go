@@ -329,3 +329,42 @@ func TestPresentOnAGrinchWinsHimOver(t *testing.T) {
 		t.Fatalf("hazards=%d grinches=%d", len(g.hazards), g.grinches)
 	}
 }
+
+func TestWideScreenGetsAVillageThatReachesItsEdge(t *testing.T) {
+	g := New(2)
+	g.SetViewWidth(1400)
+	if last := g.houses[len(g.houses)-1]; last.x < g.cam+1400 {
+		t.Fatalf("last house at %.0f, screen ends at %.0f", last.x, g.cam+1400)
+	}
+	for range 400 {
+		g.Step(0.05, Input{})
+		if g.phase != Playing {
+			break
+		}
+		if last := g.houses[len(g.houses)-1]; last.x < g.cam+1400 {
+			t.Fatalf("t=%.1f: gap at the right edge", g.t)
+		}
+	}
+}
+
+func TestGrinchesAppearBeyondAWideScreensEdge(t *testing.T) {
+	g := quiet()
+	g.SetViewWidth(1400)
+	g.nextHazard = 0
+	g.Step(0.016, Input{})
+	if h := g.hazards[0]; h.x < g.cam+1400 {
+		t.Fatalf("a Grinch popped in at %.0f on a screen ending at %.0f", h.x, g.cam+1400)
+	}
+}
+
+func TestViewWidthIsClamped(t *testing.T) {
+	g := New(1)
+	g.SetViewWidth(100)
+	if g.viewW != Width {
+		t.Fatalf("viewW = %v, want the minimum %v", g.viewW, Width)
+	}
+	g.SetViewWidth(1e6)
+	if g.viewW != MaxViewWidth {
+		t.Fatalf("viewW = %v, want the maximum %v", g.viewW, MaxViewWidth)
+	}
+}
