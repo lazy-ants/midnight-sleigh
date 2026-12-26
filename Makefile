@@ -5,7 +5,8 @@ GO ?= go
 
 web:
 	rm -rf dist && mkdir -p dist
-	cp web/index.html web/game.js dist/
+	cp web/index.html web/game.js web/manifest.webmanifest dist/
+	cp -r web/icons dist/icons
 	cp "$$($(GO) env GOROOT)/lib/wasm/wasm_exec.js" dist/
 	GOOS=js GOARCH=wasm $(GO) build -trimpath -ldflags="-s -w" -o dist/game.wasm ./cmd/wasm
 

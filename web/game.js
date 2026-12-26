@@ -13,6 +13,15 @@ const goButton = document.getElementById("go");
 
 let view = null;
 let scale = 1;
+function measureSafeAreas() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  padT = parseFloat(cs.paddingTop) || 0; padR = parseFloat(cs.paddingRight) || 0;
+  padB = parseFloat(cs.paddingBottom) || 0; padL = parseFloat(cs.paddingLeft) || 0;
+  probe.remove();
+}
 let sized = "";
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = document.documentElement.clientWidth || window.innerWidth, ch = document.documentElement.clientHeight || window.innerHeight;
@@ -23,6 +32,7 @@ function resize() {
   if (aspect >= 16 / 9) { H = WH; W = Math.min(1500, WH * aspect); extra = 0; }
   else { W = 960; H = W / aspect; extra = H - WH; }
   scale = canvas.width / W;
+  measureSafeAreas();
   if (window.setViewWidth) window.setViewWidth(W);
 }
 addEventListener("resize", resize);
@@ -35,6 +45,9 @@ let t = 0; // wall-clock seconds, for animation only
 const keys = new Set();
 let pointerY = null;
 let dropQueued = false;
+let padUp = false, padDown = false, padDrop = false; // the on-screen buttons on touch screens
+let padL = 0, padR = 0, padT = 0, padB = 0; // safe areas (notch, home bar) in CSS pixels
+const portraitOnPhone = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
 let best = Number(localStorage.getItem("midnight-sleigh-best") || 0);
 let particles = [];
 let popups = [];
@@ -47,7 +60,7 @@ let lastScore = 0;
 let scoreGain = null; // the last award, shown next to the score for a moment
 
 // ---- sound -------------------------------------------------------------
-let audio = null;
+var audio = null;
 function tone(freq, length, type = "sine", gain = 0.06, delay = 0) {
   if (!audio) return;
   const o = audio.createOscillator(), g = audio.createGain();
@@ -366,6 +379,14 @@ function heart(x, y, on) {
   ctx.bezierCurveTo(x + 4, y - 12, x + 12, y - 6, x, y + 5); ctx.fill();
 }
 function drawHud(v) {
+  // Keep the HUD clear of a notch and the home bar. k converts CSS pixels to playfield pixels.
+  const w = W, h = H, k = W / (document.documentElement.clientWidth || W);
+  ctx.save(); ctx.translate(padL * k, padT * k);
+  W = w - (padL + padR) * k; H = h - (padT + padB) * k;
+  hudInner(v);
+  W = w; H = h; ctx.restore();
+}
+function hudInner(v) {
   ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = "bold 30px system-ui";
   const pulse = 1 + scorePulse * 0.35;
   ctx.save(); ctx.translate(20, 48); ctx.scale(pulse, pulse);
@@ -383,7 +404,7 @@ function drawHud(v) {
   ctx.textAlign = "center"; ctx.font = "bold 34px ui-monospace, Menlo, monospace";
   ctx.fillStyle = v.left < 10 ? (Math.floor(t * 4) % 2 ? "#ffd34d" : "#fff") : "#fff";
   ctx.fillText(clock(v.left), W / 2, 40);
-  for (let i = 0; i < 5; i++) heart(W - 28 - i * 30, 30, i < v.lives);
+  for (let i = 0; i < 5; i++) heart(W - 96 - i * 30, 30, i < v.lives);
   // sack of presents, bottom left
   ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(14, H - 58, 8 * 22 + 12, 48, 10); ctx.fill();
   ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("PRESENTS LEFT", 24, H - 43);
@@ -413,7 +434,8 @@ function inputFor(v) {
   if (pointerY !== null && v) {
     if (pointerY < v.sleighY - 8) up = true; else if (pointerY > v.sleighY + 8) down = true;
   }
-  const drop = dropQueued || keys.has(" ");
+  up = up || padUp; down = down || padDown;
+  const drop = dropQueued || keys.has(" ") || padDrop;
   dropQueued = false;
   return [up, down, drop];
 }
@@ -421,7 +443,7 @@ function frame(now) {
   // Some browsers skip the resize event while a window is being moved or restored.
   if (sized !== `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}@${window.devicePixelRatio}`) resize();
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
-  if (running) {
+  if (running && !portraitOnPhone.matches) {
     const [up, down, drop] = inputFor(view);
     view = JSON.parse(window.step(dt, up, down, drop));
     handleEvents(view);
@@ -465,8 +487,13 @@ function render(dt) {
 }
 
 // ---- flow --------------------------------------------------------------
-function start() {
+function ensureAudio() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { audio = null; } }
+  if (audio && audio.state === "suspended") audio.resume();
+}
+function start() {
+  ensureAudio();
+  if (window.matchMedia("(pointer: coarse)").matches) { lockLandscape(); if (canFullscreen && !isFullscreen()) toggleFullscreen(); }
   window.newGame(Math.floor(Math.random() * 2 ** 32));
   window.setViewWidth(W);
   particles = []; popups = []; keys.clear();
@@ -490,6 +517,39 @@ function finish() {
   setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
 }
 goButton.addEventListener("click", start);
+
+// ---- touch controls --------------------------------------------------------
+function hold(id, set) {
+  const el = document.getElementById(id);
+  const release = () => { set(false); el.classList.remove("on"); };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); set(true); el.classList.add("on"); if (audio === null) ensureAudio(); });
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  el.addEventListener("lostpointercapture", release);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+hold("up", v => { padUp = v; });
+hold("down", v => { padDown = v; });
+hold("drop", v => { padDrop = v; });
+
+// ---- full screen and landscape ----------------------------------------------
+const root = document.documentElement;
+const canFullscreen = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+// Never give an element the id "fs": the browser would expose it as window.fs and break wasm_exec.js.
+const fsButton = document.getElementById("fsBtn");
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function toggleFullscreen() {
+  if (isFullscreen()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const req = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!req) return;
+  Promise.resolve(req.call(root)).then(lockLandscape).catch(() => {});
+}
+// Only works in full screen and on some browsers; the "turn your phone" screen covers the rest.
+function lockLandscape() { try { screen.orientation.lock("landscape").catch(() => {}); } catch { /* unsupported */ } }
+if (canFullscreen) fsButton.style.display = "grid";
+fsButton.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", () => { fsButton.textContent = isFullscreen() ? "✕" : "⛶"; });
+if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.standalone) document.getElementById("iosHint").hidden = false;
 addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
@@ -498,8 +558,8 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => keys.delete(e.key));
 function pointerPos(e) { const r = canvas.getBoundingClientRect(); return (e.clientY - r.top) * H / r.height - extra; }
-canvas.addEventListener("pointerdown", e => { pointerY = pointerPos(e); dropQueued = true; });
-canvas.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || e.buttons) pointerY = pointerPos(e); });
+canvas.addEventListener("pointerdown", e => { if (e.pointerType === "touch") return; pointerY = pointerPos(e); dropQueued = true; });
+canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && e.buttons) pointerY = pointerPos(e); });
 addEventListener("pointerup", () => { pointerY = null; });
 
 window.onGameReady = () => {

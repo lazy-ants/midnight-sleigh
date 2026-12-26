@@ -1,0 +1,16 @@
+{
+  "name": "Midnight Sleigh",
+  "short_name": "Sleigh",
+  "description": "Drop presents down chimneys before the New Year strikes.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070b1f",
+  "theme_color": "#1a0f7a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
