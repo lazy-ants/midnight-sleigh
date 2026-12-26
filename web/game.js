@@ -48,6 +48,7 @@ let dropQueued = false;
 let paused = false; // set while the night waits, for example in a background tab
 let padUp = false, padDown = false, padDrop = false; // the on-screen buttons on touch screens
 let padL = 0, padR = 0, padT = 0, padB = 0; // safe areas (notch, home bar) in CSS pixels
+const touchUI = window.matchMedia("(pointer: coarse)").matches;
 const portraitOnPhone = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
 let best = Number(localStorage.getItem("midnight-sleigh-best") || 0);
 let particles = [];
@@ -405,7 +406,7 @@ function hudInner(v) {
   ctx.textAlign = "center"; ctx.font = "bold 34px ui-monospace, Menlo, monospace";
   ctx.fillStyle = v.left < 10 ? (Math.floor(t * 4) % 2 ? "#ffd34d" : "#fff") : "#fff";
   ctx.fillText(clock(v.left), W / 2, 40);
-  for (let i = 0; i < 5; i++) heart(W - 96 - i * 30, 30, i < v.lives);
+  for (let i = 0; i < 5; i++) heart(W - (touchUI ? 200 : 96) - i * 30, 30, i < v.lives);
   // sack of presents, bottom left
   ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(14, H - 58, 8 * 22 + 12, 48, 10); ctx.fill();
   ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("PRESENTS LEFT", 24, H - 43);
@@ -542,6 +543,7 @@ function hold(id, set) {
   el.addEventListener("lostpointercapture", release);
   el.addEventListener("contextmenu", e => e.preventDefault());
 }
+document.getElementById("pauseBtn").addEventListener("click", pauseGame);
 hold("up", v => { padUp = v; });
 hold("down", v => { padDown = v; });
 hold("drop", v => { padDrop = v; });
@@ -568,6 +570,7 @@ addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
   if (e.key === "Enter" && paused) { resumeGame(); return; }
+  if ((e.key === "p" || e.key === "P" || e.key === "Escape") && !e.repeat) { if (paused) resumeGame(); else pauseGame(); return; }
   if ((e.key === "f" || e.key === "F") && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
   keys.add(e.key);
 });

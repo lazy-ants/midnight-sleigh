@@ -40,6 +40,7 @@
   #drop { right: calc(var(--safe-r) + 22px); bottom: calc(var(--safe-b) + 26px); width: 104px; height: 104px; border-radius: 50%; font-size: 16px; letter-spacing: .05em; background: rgba(214, 40, 40, .7); border-color: #fff; }
   #drop.on { background: rgba(255, 211, 77, .85); }
   #fsBtn { top: calc(var(--safe-t) + 8px); right: calc(var(--safe-r) + 8px); width: 42px; height: 42px; border-radius: 12px; font-size: 22px; display: none; }
+  #pauseBtn { top: calc(var(--safe-t) + 8px); right: calc(var(--safe-r) + 58px); width: 42px; height: 42px; border-radius: 12px; font-size: 18px; }
   @media (pointer: coarse) { #pad { display: block; } .touch-only { display: inline; } .desktop-only { display: none; } }
 
   /* A phone held upright: ask for landscape */
@@ -63,6 +64,7 @@
 
 <div id="pad">
   <button id="fsBtn" class="pad-btn" aria-label="Full screen">⛶</button>
+  <button id="pauseBtn" class="pad-btn" aria-label="Pause">⏸</button>
   <button id="up" class="pad-btn" aria-label="Fly up">▲</button>
   <button id="down" class="pad-btn" aria-label="Fly down">▼</button>
   <button id="drop" class="pad-btn" aria-label="Drop a present">DROP</button>
