@@ -330,29 +330,6 @@ function drawGrinch(c) {
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-16, -8.5, 8, 2.8, -0.35, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(12, -12 + Math.sin(t * 12) * 2, 3.6, 0, 7); ctx.fill();
   ctx.restore();
 }
-// A dotted guide showing where a present dropped now would land. A present keeps
-// the sleigh's forward speed, so over the village it travels in an arc that ends
-// ahead of the sleigh. The mark is green when it would go down a chimney.
-function drawAim(v, houses) {
-  if (v.phase !== "playing" || v.ammo < 1) return;
-  const speed = 180 + 130 * Math.min(v.time / 90, 1);
-  let x = SLEIGH_X, y = v.sleighY + 30, end = null;
-  for (let i = 1; i < 120 && !end; i++) {
-    const dt = 0.02, px = x, py = y;
-    x = SLEIGH_X + speed * i * dt; y = v.sleighY + 30 + 0.5 * GRAVITY * (i * dt) ** 2;
-    for (const h of houses) {
-      const roof = GROUND - h.h, left = h.x + h.chimneyX;
-      if (x >= left && x <= left + h.chimneyW && y >= roof - 28 && !h.delivered) { end = { x, y: roof - 28, ok: true }; break; }
-      if (x >= h.x && x <= h.x + h.w && y >= roof) { end = { x, y: roof, ok: false }; break; }
-    }
-    if (!end && y >= GROUND) end = { x, y: GROUND, ok: false };
-    if (!end && i % 2 === 0) { ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
-  }
-  if (end) {
-    ctx.strokeStyle = end.ok ? "#7dff7a" : "rgba(255,255,255,.55)"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(end.x, end.y - 2, 8 + (end.ok ? Math.sin(t * 8) * 1.5 : 0), 0, 7); ctx.stroke();
-  }
-}
 function drawSnow(dt) {
   ctx.fillStyle = "#fff";
   for (const f of flakes) {
@@ -477,7 +454,6 @@ function render(dt) {
   drawSky(v.scroll); drawGround();
   for (const h of v.houses) drawHouse(h, v.scroll);
   drawTrees(v.scroll, v.houses);
-  drawAim(v, v.houses);
   for (const c of v.hazards) drawGrinch(c);
   for (const p of v.presents) drawPresent(p);
   drawSleigh(v);

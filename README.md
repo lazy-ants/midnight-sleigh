@@ -13,7 +13,7 @@ It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and dr
 
 - `W` / `S` or `↑` / `↓` fly up and down, `Space` drops a present, `F` toggles full screen. On a phone, drag to fly and tap to drop.
 - The game fills the whole window: a wider screen shows more of the village, a taller one more sky.
-- A present keeps the sleigh's forward speed, so it lands ahead of where you let it go. The dotted arc shows its path and ends in a ring that turns green over a chimney.
+- A present keeps the sleigh's forward speed, so it lands ahead of where you let it go: release it a little before the chimney.
 - Grinches fly straight at the sleigh and drift towards your height. A touch costs a life, so change height in time. A present dropped on one melts his heart: he goes away happy.
 - The sack at the bottom left shows the presents you have left. It holds 8 and refills slowly.
 
