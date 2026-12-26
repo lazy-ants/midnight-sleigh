@@ -28,6 +28,10 @@ let popups = [];
 let flash = 0;
 let shake = 0;
 let fireworkTimer = 0;
+let shownScore = 0; // the number on screen rolls up towards the real score
+let scorePulse = 0; // grows when points arrive, then settles
+let lastScore = 0;
+let scoreGain = null; // the last award, shown next to the score for a moment
 
 // ---- sound -------------------------------------------------------------
 let audio = null;
@@ -200,6 +204,23 @@ function drawHouse(h, scroll) {
     particles.push({ x: cx + h.chimneyW / 2, y: top - 32, vx: 8, vy: -26, life: 1.6, max: 1.6, c: "rgba(220,228,255,.55)", g: -4, smoke: true });
   }
 }
+const BOXES = [
+  // x, y, size, rotation, box colour, ribbon colour
+  [-30, -12, 15, -0.05, "#3aa0ff", "#ffd34d"], [-15, -12, 14, 0.06, "#2ecc71", "#ff4d6d"],
+  [-24, -26, 13, 0.12, "#ff4d6d", "#ffffff"], [-10, -25, 12, -0.15, "#ffd34d", "#d62828"],
+  [-20, -38, 11, -0.08, "#b36bff", "#ffd34d"], [-30, -30, 10, 0.3, "#ff9f43", "#ffffff"],
+  [12, -12, 12, 0.05, "#ff6bd6", "#ffd34d"], [22, -10, 10, -0.1, "#4de1d2", "#d62828"],
+];
+function heap() {
+  for (const [x, y, size, rot, col, rib] of BOXES) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = col; ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(-size / 2, -size / 2, size, size * 0.22);
+    ctx.fillStyle = rib; ctx.fillRect(-1.3, -size / 2, 2.6, size); ctx.fillRect(-size / 2, -1.3, size, 2.6);
+    ctx.beginPath(); ctx.ellipse(-3, -size / 2 - 1.5, 3.2, 2, -0.4, 0, 7); ctx.ellipse(3, -size / 2 - 1.5, 3.2, 2, 0.4, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
 function drawSleigh(v) {
   if (v.invuln > 0 && Math.floor(t * 14) % 2 === 0) return;
   const y = v.sleighY, bob = Math.sin(t * 8) * 2, tilt = Math.max(-0.25, Math.min(0.25, v.sleighVY / 900));
@@ -213,12 +234,13 @@ function drawSleigh(v) {
   ctx.strokeStyle = "#e9b949"; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-36, 24); ctx.lineTo(26, 24); ctx.quadraticCurveTo(38, 24, 34, 12); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-18, 16); ctx.lineTo(-18, 24); ctx.moveTo(10, 16); ctx.lineTo(10, 24); ctx.stroke();
-  // Santa and a sack
+  // a heap of presents behind Santa and a few more at the front
+  heap();
+  // Santa
   ctx.fillStyle = "#e23b3b"; ctx.beginPath(); ctx.arc(-4, -16, 11, 0, 7); ctx.fill();
   ctx.fillStyle = "#ffd9b0"; ctx.beginPath(); ctx.arc(0, -26, 6, 0, 7); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, -21, 5, 0, Math.PI); ctx.fill();
   ctx.fillStyle = "#e23b3b"; ctx.beginPath(); ctx.moveTo(-6, -29); ctx.lineTo(3, -37); ctx.lineTo(6, -28); ctx.fill();
-  ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.arc(-22, -8, 11, 0, 7); ctx.fill();
   // reindeer
   for (let i = 0; i < 2; i++) reindeer(52 + i * 46, (i ? -3 : 0) + Math.sin(t * 8 + i) * 3, i === 0);
   ctx.restore();
@@ -243,7 +265,18 @@ function drawPresent(p) {
   ctx.restore();
 }
 // A small Grinch on a rocket pack, seen from the side and flying straight at the
-// sleigh with a stolen present in his hands. A present dropped on him melts his heart.
+// sleigh with his hands out, grabbing at the presents. A present dropped on him melts his heart.
+// A grabbing hand: three hooked fingers that open and close. `open` is the spread in radians.
+function claw(x, y, open) {
+  ctx.strokeStyle = "#5fae3a"; ctx.lineWidth = 2.2;
+  for (const k of [-1, 0, 1]) {
+    const a = Math.PI + k * open;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a + 0.5 * -k) * 9, y + Math.sin(a + 0.5 * -k) * 9 + 1);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#7ec850"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+}
 function drawGrinch(c) {
   const FUR = "#7ec850", DARK = "#4f9a30", LIGHT = "#b4e27a";
   ctx.save(); ctx.translate(c.x, c.y + Math.sin(t * 6 + c.x * 0.03) * 2.5); ctx.scale(1.15, 1.15);
@@ -261,12 +294,11 @@ function drawGrinch(c) {
   // body
   ctx.fillStyle = FUR; ctx.beginPath(); ctx.ellipse(2, 0, 16, 9, 0, 0, 7); ctx.fill();
   ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(-2, 3, 10, 5, 0, 0, 7); ctx.fill();
-  // arms stretched forward, clutching a stolen present
+  // both arms stretched towards the sleigh, hands snapping open and shut: snip-snip-snip
   ctx.strokeStyle = FUR; ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.moveTo(-8, 3); ctx.lineTo(-24, 9); ctx.stroke();
-  ctx.save(); ctx.translate(-27, 12); ctx.rotate(-0.2); ctx.fillStyle = "#ff4d6d"; ctx.fillRect(-7, -7, 14, 14);
-  ctx.fillStyle = "#ffd34d"; ctx.fillRect(-1.5, -7, 3, 14); ctx.fillRect(-7, -1.5, 14, 3); ctx.restore();
-  ctx.strokeStyle = FUR; ctx.beginPath(); ctx.moveTo(-8, 1); ctx.lineTo(-22, 14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8, 3); ctx.lineTo(-26, 7); ctx.moveTo(-8, 1); ctx.lineTo(-25, 15); ctx.stroke();
+  const snap = 0.08 + 0.5 * Math.abs(Math.sin(t * 15 + c.x * 0.02));
+  claw(-26, 7, snap); claw(-25, 15, 0.58 - snap + 0.08);
   // head, facing the sleigh
   ctx.fillStyle = FUR; ctx.beginPath(); ctx.ellipse(-16, -3, 11, 10, 0, 0, 7); ctx.fill();
   ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(-24, -1, 7, 5.5, 0, 0, 7); ctx.fill();
@@ -328,7 +360,16 @@ function heart(x, y, on) {
 }
 function drawHud(v) {
   ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = "bold 30px system-ui";
-  ctx.fillText(String(v.score), 20, 48);
+  const pulse = 1 + scorePulse * 0.35;
+  ctx.save(); ctx.translate(20, 48); ctx.scale(pulse, pulse);
+  ctx.fillStyle = scorePulse > 0.05 ? "#ffe680" : "#fff";
+  ctx.fillText(String(Math.round(shownScore)), 0, 0);
+  ctx.restore();
+  if (scoreGain && scoreGain.life > 0) {
+    ctx.globalAlpha = Math.min(1, scoreGain.life * 2); ctx.fillStyle = "#7dff7a"; ctx.font = "bold 20px system-ui";
+    ctx.fillText(`+${scoreGain.points}`, 40 + String(Math.round(shownScore)).length * 18, 44 - (1 - scoreGain.life) * 10);
+    ctx.globalAlpha = 1; ctx.font = "bold 30px system-ui"; ctx.fillStyle = "#fff";
+  }
   ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("SCORE", 22, 17);
   ctx.font = "14px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText(`Best ${Math.max(best, v.best)}`, 22, 68);
   if (v.combo > 1) { ctx.font = "bold 20px system-ui"; ctx.fillStyle = "#ffd34d"; ctx.fillText(`chain ${v.combo}  ×${v.multiplier}`, 22, 94); }
@@ -375,12 +416,27 @@ function frame(now) {
     const [up, down, drop] = inputFor(view);
     view = JSON.parse(window.step(dt, up, down, drop));
     handleEvents(view);
+    if (view.score !== lastScore) {
+      const gained = view.score - lastScore;
+      if (gained > 0) {
+        scorePulse = 1;
+        scoreGain = { points: (scoreGain && scoreGain.life > 0 ? scoreGain.points : 0) + gained, life: 1 };
+      }
+      lastScore = view.score;
+    }
     if (view.phase !== "playing") finish();
   }
   render(dt);
   requestAnimationFrame(frame);
 }
 function render(dt) {
+  if (view) {
+    const gap = view.score - shownScore;
+    shownScore += Math.abs(gap) < 1 ? gap : gap * Math.min(1, dt * 9) + Math.sign(gap) * 30 * dt;
+    if (Math.sign(view.score - shownScore) !== Math.sign(gap)) shownScore = view.score;
+  }
+  scorePulse = Math.max(0, scorePulse - dt * 3);
+  if (scoreGain) scoreGain.life -= dt * 0.9;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.save();
   if (shake > 0) { shake -= dt; ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
@@ -404,6 +460,7 @@ function start() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { audio = null; } }
   window.newGame(Math.floor(Math.random() * 2 ** 32));
   particles = []; popups = []; keys.clear();
+  shownScore = 0; lastScore = 0; scorePulse = 0; scoreGain = null;
   view = JSON.parse(window.step(0, false, false, false));
   running = true; overlay.hidden = true;
 }
