@@ -15,7 +15,7 @@ type View struct {
 	Ammo       int         `json:"ammo"`
 	Delivered  int         `json:"delivered"`
 	Missed     int         `json:"missed"`
-	Bonks      int         `json:"bonks"`
+	Grinches   int         `json:"grinches"`
 	Wind       float64     `json:"wind"`
 	Scroll     float64     `json:"scroll"` // world x of the left edge, for parallax
 	SleighY    float64     `json:"sleighY"`
@@ -48,7 +48,7 @@ func (g *Game) View() View {
 	v := View{
 		Phase: g.phase, Time: g.t, Left: math.Max(0, Duration-g.t),
 		Score: g.score, Best: g.best, Combo: g.combo, Multiplier: g.Multiplier(),
-		Lives: g.lives, Ammo: int(g.ammo), Delivered: g.delivered, Missed: g.missed, Bonks: g.bonks,
+		Lives: g.lives, Ammo: int(g.ammo), Delivered: g.delivered, Missed: g.missed, Grinches: g.grinches,
 		Wind: g.Wind(), Scroll: g.cam, SleighY: g.sleighY, SleighVY: g.sleighVY, Invuln: g.invuln,
 		Houses: []HouseView{}, Presents: []Point{}, Hazards: []Point{}, Events: append([]Event{}, g.events...),
 	}

@@ -56,7 +56,7 @@ type Input struct {
 
 // Event is something the renderer may want to celebrate. Events live for one step.
 type Event struct {
-	Kind   string  `json:"kind"` // "delivery", "perfect", "miss", "hit", "bonk", "drop"
+	Kind   string  `json:"kind"` // "delivery", "perfect", "miss", "hit", "grinch", "drop"
 	X      float64 `json:"x"`    // screen position
 	Y      float64 `json:"y"`
 	Points int     `json:"points,omitempty"`
@@ -83,19 +83,19 @@ type hazard struct {
 type Game struct {
 	rng *rand.Rand
 
-	phase                    Phase
-	t                        float64
-	cam                      float64 // world x of the left screen edge
-	sleighY                  float64
-	sleighVY                 float64
-	cooldown                 float64
-	ammo                     float64
-	invuln                   float64
-	lives                    int
-	score                    int
-	combo                    int
-	best                     int
-	delivered, missed, bonks int
+	phase                       Phase
+	t                           float64
+	cam                         float64 // world x of the left screen edge
+	sleighY                     float64
+	sleighVY                    float64
+	cooldown                    float64
+	ammo                        float64
+	invuln                      float64
+	lives                       int
+	score                       int
+	combo                       int
+	best                        int
+	delivered, missed, grinches int
 
 	nextHouseX float64
 	nextHazard float64
@@ -197,7 +197,7 @@ func (g *Game) stepPresents(dt float64) {
 		if g.landed(p) {
 			continue
 		}
-		if g.bonk(p) {
+		if g.winOver(p) {
 			continue
 		}
 		alive = append(alive, p)
@@ -257,14 +257,14 @@ func (g *Game) miss(p present) {
 	g.emit("miss", p.x-g.cam, math.Min(p.y, GroundY), 0)
 }
 
-// bonk lets a present knock a hazard out of the sky.
-func (g *Game) bonk(p present) bool {
+// winOver lets a present melt the Grinch's heart: he floats away happy.
+func (g *Game) winOver(p present) bool {
 	for i, h := range g.hazards {
 		if math.Hypot(h.x-p.x, h.y-p.y) < h.r+presentRadius {
 			g.hazards = append(g.hazards[:i], g.hazards[i+1:]...)
-			g.bonks++
+			g.grinches++
 			g.score += 25
-			g.emit("bonk", h.x-g.cam, h.y, 25)
+			g.emit("grinch", h.x-g.cam, h.y, 25)
 			return true
 		}
 	}
@@ -280,7 +280,7 @@ func (g *Game) stepHazards(dt float64) {
 			x:  g.cam + Width + 40,
 			y:  sleighMinY + g.rng.Float64()*(sleighMaxY-sleighMinY+40),
 			vx: -(70 + g.rng.Float64()*90),
-			r:  16,
+			r:  20,
 		})
 	}
 	sx, sy := g.sleighWorldX(), g.sleighY

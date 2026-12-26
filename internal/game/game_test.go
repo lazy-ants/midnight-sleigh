@@ -159,13 +159,13 @@ func TestLosingTheLastLifeEndsTheNight(t *testing.T) {
 	}
 }
 
-func TestPresentBonksAHazard(t *testing.T) {
+func TestPresentWinsOverTheGrinch(t *testing.T) {
 	g := quiet()
 	g.hazards = []hazard{{x: 800, y: 200, r: 16}}
 	g.presents = []present{{x: 800, y: 205}}
 	g.stepPresents(0.001)
-	if len(g.hazards) != 0 || g.score != 25 || g.bonks != 1 {
-		t.Fatalf("hazards=%d score=%d bonks=%d", len(g.hazards), g.score, g.bonks)
+	if len(g.hazards) != 0 || g.score != 25 || g.grinches != 1 {
+		t.Fatalf("hazards=%d score=%d grinches=%d", len(g.hazards), g.score, g.grinches)
 	}
 }
 
