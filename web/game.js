@@ -45,6 +45,7 @@ let t = 0; // wall-clock seconds, for animation only
 const keys = new Set();
 let pointerY = null;
 let dropQueued = false;
+let paused = false; // set while the night waits, for example in a background tab
 let padUp = false, padDown = false, padDrop = false; // the on-screen buttons on touch screens
 let padL = 0, padR = 0, padT = 0, padB = 0; // safe areas (notch, home bar) in CSS pixels
 const portraitOnPhone = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
@@ -443,7 +444,7 @@ function frame(now) {
   // Some browsers skip the resize event while a window is being moved or restored.
   if (sized !== `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}@${window.devicePixelRatio}`) resize();
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
-  if (running && !portraitOnPhone.matches) {
+  if (running && !paused && !portraitOnPhone.matches) {
     const [up, down, drop] = inputFor(view);
     view = JSON.parse(window.step(dt, up, down, drop));
     handleEvents(view);
@@ -499,10 +500,10 @@ function start() {
   particles = []; popups = []; keys.clear();
   shownScore = 0; lastScore = 0; scorePulse = 0; scoreGain = null;
   view = JSON.parse(window.step(0, false, false, false));
-  running = true; overlay.hidden = true;
+  paused = false; running = true; overlay.hidden = true;
 }
 function finish() {
-  running = false;
+  running = false; paused = false;
   const won = view.phase === "won";
   best = Math.max(best, view.score);
   localStorage.setItem("midnight-sleigh-best", String(best));
@@ -516,7 +517,20 @@ function finish() {
   goButton.textContent = "Fly again";
   setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
 }
-goButton.addEventListener("click", start);
+function pauseGame() {
+  if (!running || paused) return;
+  paused = true; keys.clear(); padUp = padDown = padDrop = false;
+  document.getElementById("title").textContent = "Paused";
+  document.getElementById("lead").textContent = "The night waits for you.";
+  document.getElementById("stats").textContent = "";
+  goButton.textContent = "Resume"; overlay.hidden = false;
+}
+function resumeGame() { paused = false; overlay.hidden = true; last = performance.now(); }
+// A game must not run on while nobody is looking at it.
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+addEventListener("blur", pauseGame);
+addEventListener("pagehide", pauseGame);
+goButton.addEventListener("click", () => (paused ? resumeGame() : start()));
 
 // ---- touch controls --------------------------------------------------------
 function hold(id, set) {
@@ -553,6 +567,7 @@ if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.stan
 addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
+  if (e.key === "Enter" && paused) { resumeGame(); return; }
   if ((e.key === "f" || e.key === "F") && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
   keys.add(e.key);
 });
