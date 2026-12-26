@@ -63,8 +63,9 @@ let scoreGain = null; // the last award, shown next to the score for a moment
 
 // ---- sound -------------------------------------------------------------
 var audio = null;
+let muted = localStorage.getItem("midnight-sleigh-muted") === "1";
 function tone(freq, length, type = "sine", gain = 0.06, delay = 0) {
-  if (!audio) return;
+  if (!audio || muted) return;
   const o = audio.createOscillator(), g = audio.createGain();
   const start = audio.currentTime + delay;
   o.type = type; o.frequency.value = freq;
@@ -406,7 +407,7 @@ function hudInner(v) {
   ctx.textAlign = "center"; ctx.font = "bold 34px ui-monospace, Menlo, monospace";
   ctx.fillStyle = v.left < 10 ? (Math.floor(t * 4) % 2 ? "#ffd34d" : "#fff") : "#fff";
   ctx.fillText(clock(v.left), W / 2, 40);
-  for (let i = 0; i < 5; i++) heart(W - (touchUI ? 200 : 96) - i * 30, 30, i < v.lives);
+  for (let i = 0; i < 5; i++) heart(W - (touchUI ? 250 : 96) - i * 30, 30, i < v.lives);
   // sack of presents, bottom left
   ctx.fillStyle = "rgba(8,12,36,.82)"; ctx.beginPath(); ctx.roundRect(14, H - 58, 8 * 22 + 12, 48, 10); ctx.fill();
   ctx.textAlign = "left"; ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#c9d4ff"; ctx.fillText("PRESENTS LEFT", 24, H - 43);
@@ -543,6 +544,13 @@ function hold(id, set) {
   el.addEventListener("lostpointercapture", release);
   el.addEventListener("contextmenu", e => e.preventDefault());
 }
+const muteBtn = document.getElementById("muteBtn");
+function setMuted(m) {
+  muted = m; localStorage.setItem("midnight-sleigh-muted", m ? "1" : "0");
+  muteBtn.textContent = m ? "🔇" : "🔊";
+}
+setMuted(muted);
+muteBtn.addEventListener("click", () => setMuted(!muted));
 document.getElementById("pauseBtn").addEventListener("click", pauseGame);
 hold("up", v => { padUp = v; });
 hold("down", v => { padDown = v; });
@@ -570,6 +578,7 @@ addEventListener("keydown", e => {
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
   if (e.key === "Enter" && paused) { resumeGame(); return; }
+  if ((e.key === "m" || e.key === "M") && !e.repeat) { setMuted(!muted); return; }
   if ((e.key === "p" || e.key === "P" || e.key === "Escape") && !e.repeat) { if (paused) resumeGame(); else pauseGame(); return; }
   if ((e.key === "f" || e.key === "F") && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
   keys.add(e.key);
