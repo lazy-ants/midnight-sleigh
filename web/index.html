@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+<title>Midnight Sleigh</title>
+<meta name="description" content="Drop presents down chimneys before the New Year strikes. A small game running on WebAssembly.">
+<style>
+  html, body { margin: 0; height: 100%; background: #070b1f; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); background: #0b1236; }
+  #overlay { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(5, 8, 24, .72); }
+  #overlay[hidden] { display: none; }
+  #card { max-width: 30rem; padding: 1.5rem 2rem; }
+  h1 { margin: 0 0 .25rem; font-size: 2.4rem; letter-spacing: .02em; }
+  p { margin: .4rem 0; line-height: 1.45; color: #c9d4ff; }
+  kbd { background: #1c2756; border-radius: 4px; padding: 1px 6px; color: #fff; }
+  button { margin-top: 1rem; padding: .7rem 1.8rem; font-size: 1.1rem; border: 0; border-radius: 999px; background: #ffd34d; color: #2a1a00; cursor: pointer; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: wait; }
+  #stats { font-size: 1.1rem; color: #fff; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
+<div id="overlay"><div id="card">
+  <h1 id="title">Midnight Sleigh</h1>
+  <p id="lead">It is 23:58:30. Fly over the village and drop presents down the chimneys before the New Year strikes.</p>
+  <p id="stats"></p>
+  <p><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> to fly &middot; <kbd>Space</kbd> to drop a present<br>On a phone: drag to fly, tap to drop.</p>
+  <p>Centre hits and chains score more. A present can knock a crow out of the sky. Mind the wind.</p>
+  <button id="go" disabled>Loading…</button>
+</div></div>
+<script src="wasm_exec.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
