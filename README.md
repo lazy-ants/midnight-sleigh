@@ -28,7 +28,7 @@ It is 23:58:30 on New Year's Eve. Fly Santa's sleigh over a snowy village and dr
 | Chain of deliveries | multiplier up to ×5; a miss or a hit resets it |
 | Reaching 00:00:00 | 500 per life left |
 
-You have 5 lives. The night gets faster and the chimneys narrower as midnight gets closer. Your best score is kept in your browser only.
+You have 5 lives. The night gets faster and the chimneys narrower as midnight gets closer. Your best score is kept in your browser only. The end-of-night card also shows how many deliveries were dead centre and your longest chain.
 
 If a phone shows a new page with old behaviour, the build number on the start card tells you which files it has: the build adds a checksum to every file URL, so a reload always fetches matching files.
 

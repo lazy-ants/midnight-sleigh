@@ -106,6 +106,7 @@ type Game struct {
 	combo                       int
 	best                        int
 	delivered, missed, grinches int
+	perfect, bestCombo          int // dead-centre deliveries, and the longest chain of deliveries in the night
 
 	nextHouseX float64
 	nextHazard float64
@@ -251,12 +252,14 @@ func (g *Game) deliver(h *house, p present, across float64) {
 	if perfect {
 		points += 50
 		kind = "perfect"
+		g.perfect++
 		g.ammo = math.Min(MaxAmmo, g.ammo+3)
 	} else {
 		g.ammo = math.Min(MaxAmmo, g.ammo+2)
 	}
 	points *= g.Multiplier()
 	g.combo++
+	g.bestCombo = max(g.bestCombo, g.combo)
 	g.delivered++
 	g.score += points
 	g.emit(kind, p.x-g.cam, h.chimneyTop(), points)

@@ -381,3 +381,28 @@ func TestViewShowsHousesOnlyWithinTheScreenWidth(t *testing.T) {
 		t.Fatalf("a 1400 px wide screen should list it, got %d", n)
 	}
 }
+
+func TestTheNightKeepsCountOfPerfectDeliveriesAndTheLongestChain(t *testing.T) {
+	g := quiet()
+	drop := func(x float64) {
+		g.houses = []house{{x: 450, w: 120, h: 100, chimneyX: 50, chimneyW: 30}}
+		g.presents = []present{{x: x, y: g.houses[0].chimneyTop() - 1}}
+		g.stepPresents(0.05)
+	}
+	drop(515) // dead centre
+	drop(505) // inside, off centre
+	drop(515)
+	if v := g.View(); v.Perfect != 2 || v.BestCombo != 3 || v.Delivered != 3 {
+		t.Fatalf("perfect=%d bestCombo=%d delivered=%d, want 2, 3, 3", v.Perfect, v.BestCombo, v.Delivered)
+	}
+	// A miss ends the chain but the best one stays; a shorter chain afterwards does not lower it.
+	g.presents = []present{{x: 5000, y: GroundY + 1}}
+	g.stepPresents(0.05)
+	drop(515)
+	if v := g.View(); v.Perfect != 3 || v.BestCombo != 3 || g.combo != 1 {
+		t.Fatalf("perfect=%d bestCombo=%d combo=%d, want 3, 3, 1", v.Perfect, v.BestCombo, g.combo)
+	}
+	if v := New(1).View(); v.Perfect != 0 || v.BestCombo != 0 {
+		t.Fatalf("a new night starts from zero: %d, %d", v.Perfect, v.BestCombo)
+	}
+}

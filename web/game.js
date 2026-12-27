@@ -515,7 +515,7 @@ function finish() {
     ? "Midnight struck with the sleigh still in the air."
     : "The night ended before midnight. The village will be waiting.";
   document.getElementById("stats").textContent =
-    `Score ${view.score} · best ${best} · ${view.delivered} chimneys · ${view.grinches} Grinches won over`;
+    `Score ${view.score} · best ${best} · ${view.delivered} chimneys (${view.perfect} dead centre) · longest chain ${view.bestCombo} · ${view.grinches} Grinches won over`;
   goButton.textContent = "Fly again";
   setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
 }
