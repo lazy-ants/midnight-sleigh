@@ -15,16 +15,17 @@ const { instance } = await WebAssembly.instantiate(readFileSync(join(dist, "game
 go.run(instance);
 await ready;
 
-for (const name of ["newGame", "setViewWidth", "step"]) {
+for (const name of ["newGame", "setBest", "setViewWidth", "step"]) {
   assert.equal(typeof globalThis[name], "function", `${name} is exported`);
 }
 
 assert.equal(globalThis.step(0.016, false, false, false), "{}", "step before newGame is an empty view");
 
 globalThis.newGame(42);
+globalThis.setBest(300);
 globalThis.setViewWidth(1200);
 let view = JSON.parse(globalThis.step(0, false, false, false));
-for (const key of ["phase", "score", "lives", "ammo", "sleighY", "houses", "hazards", "presents", "events"]) {
+for (const key of ["phase", "score", "lives", "ammo", "newBest", "sleighY", "houses", "hazards", "presents", "events"]) {
   assert.ok(key in view, `the view has "${key}"`);
 }
 assert.equal(view.phase, "playing");

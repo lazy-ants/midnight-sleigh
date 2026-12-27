@@ -105,6 +105,7 @@ type Game struct {
 	score                       int
 	combo                       int
 	best                        int
+	startBest                   int // the best score from earlier nights, given by the page
 	delivered, missed, grinches int
 	perfect, bestCombo          int // dead-centre deliveries, and the longest chain of deliveries in the night
 
@@ -178,6 +179,12 @@ func (g *Game) Step(dt float64, in Input) {
 	if g.score > g.best {
 		g.best = g.score
 	}
+}
+
+// SetBest tells the game the best score from earlier nights, which the page keeps.
+func (g *Game) SetBest(n int) {
+	g.startBest = max(n, 0)
+	g.best = max(g.best, g.startBest)
 }
 
 func (g *Game) moveSleigh(dt float64, in Input) {

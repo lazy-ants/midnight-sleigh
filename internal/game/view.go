@@ -9,6 +9,7 @@ type View struct {
 	Left       float64     `json:"left"` // seconds until midnight
 	Score      int         `json:"score"`
 	Best       int         `json:"best"`
+	NewBest    bool        `json:"newBest"` // the score beats the best of earlier nights (and there was one)
 	Combo      int         `json:"combo"`
 	Multiplier int         `json:"multiplier"`
 	Lives      int         `json:"lives"`
@@ -48,7 +49,7 @@ type HouseView struct {
 func (g *Game) View() View {
 	v := View{
 		Phase: g.phase, Time: g.t, Left: math.Max(0, Duration-g.t),
-		Score: g.score, Best: g.best, Combo: g.combo, Multiplier: g.Multiplier(),
+		Score: g.score, Best: g.best, NewBest: g.startBest > 0 && g.score > g.startBest, Combo: g.combo, Multiplier: g.Multiplier(),
 		Lives: g.lives, Ammo: int(g.ammo), Delivered: g.delivered, Missed: g.missed, Grinches: g.grinches, Perfect: g.perfect, BestCombo: g.bestCombo,
 		Scroll: g.cam, SleighY: g.sleighY, SleighVY: g.sleighVY, Invuln: g.invuln,
 		Houses: []HouseView{}, Presents: []Point{}, Hazards: []Point{}, Events: append([]Event{}, g.events...),

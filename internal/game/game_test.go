@@ -406,3 +406,30 @@ func TestTheNightKeepsCountOfPerfectDeliveriesAndTheLongestChain(t *testing.T) {
 		t.Fatalf("a new night starts from zero: %d, %d", v.Perfect, v.BestCombo)
 	}
 }
+
+func TestNewBestOnlyWhenAnEarlierNightIsBeaten(t *testing.T) {
+	g := quiet()
+	if g.View().NewBest {
+		t.Fatal("a fresh night is not a record")
+	}
+	g.score = 500
+	if g.View().NewBest {
+		t.Fatal("the first night ever has nothing to beat, so there is no record banner")
+	}
+	g.SetBest(800)
+	if v := g.View(); v.NewBest || v.Best != 800 {
+		t.Fatalf("500 does not beat 800: newBest=%v best=%d", v.NewBest, v.Best)
+	}
+	g.score = 800
+	if g.View().NewBest {
+		t.Fatal("equal is not a record")
+	}
+	g.score = 801
+	if v := g.View(); !v.NewBest {
+		t.Fatal("801 beats 800")
+	}
+	g.SetBest(-5)
+	if g.startBest != 0 {
+		t.Fatalf("a negative best is treated as none, got %d", g.startBest)
+	}
+}

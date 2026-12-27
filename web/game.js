@@ -498,6 +498,7 @@ function start() {
   ensureAudio();
   if (window.matchMedia("(pointer: coarse)").matches) { lockLandscape(); if (canFullscreen && !isFullscreen()) toggleFullscreen(); }
   window.newGame(Math.floor(Math.random() * 2 ** 32));
+  window.setBest(best);
   window.setViewWidth(W);
   particles = []; popups = []; keys.clear();
   shownScore = 0; lastScore = 0; scorePulse = 0; scoreGain = null;
@@ -507,6 +508,7 @@ function start() {
 function finish() {
   running = false; paused = false;
   const won = view.phase === "won";
+  const record = view.newBest;
   best = Math.max(best, view.score);
   localStorage.setItem("midnight-sleigh-best", String(best));
   sound(won ? "won" : "lost");
@@ -515,7 +517,7 @@ function finish() {
     ? "Midnight struck with the sleigh still in the air."
     : "The night ended before midnight. The village will be waiting.";
   document.getElementById("stats").textContent =
-    `Score ${view.score} · best ${best} · ${view.delivered} chimneys (${view.perfect} dead centre) · longest chain ${view.bestCombo} · ${view.grinches} Grinches won over`;
+    `${record ? "New best! " : ""}Score ${view.score} · best ${best} · ${view.delivered} chimneys (${view.perfect} dead centre) · longest chain ${view.bestCombo} · ${view.grinches} Grinches won over`;
   goButton.textContent = "Fly again";
   setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
 }
