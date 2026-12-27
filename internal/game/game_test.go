@@ -433,3 +433,28 @@ func TestNewBestOnlyWhenAnEarlierNightIsBeaten(t *testing.T) {
 		t.Fatalf("a negative best is treated as none, got %d", g.startBest)
 	}
 }
+
+func TestAFinishedNightStaysFrozen(t *testing.T) {
+	for _, phase := range []Phase{Won, Lost} {
+		g := quiet()
+		roof(g)
+		g.phase = phase
+		g.score, g.ammo, g.lives = 1234, 3, 2
+		before := g.View()
+		before.Events = nil
+		for i := 0; i < 120; i++ {
+			g.Step(0.016, Input{Up: true, Drop: true})
+		}
+		after := g.View()
+		if len(after.Events) != 0 {
+			t.Fatalf("%s: a finished night emits no events, got %v", phase, after.Events)
+		}
+		after.Events = nil
+		if !reflect.DeepEqual(before, after) {
+			t.Fatalf("%s: the view changed after the end of the night:\n before %+v\n after  %+v", phase, before, after)
+		}
+		if len(g.presents) != 0 {
+			t.Fatalf("%s: a present was dropped after the end", phase)
+		}
+	}
+}
