@@ -95,3 +95,37 @@ test("Enter without focus starts a night and resumes it", () => {
   assert.equal(page.state.nights, 1);
   assert.equal(page.overlay.hidden, true);
 });
+
+test("the letter keys work on a non-Latin keyboard layout", () => {
+  const page = openPage();
+  page.go.click();
+  page.key("keydown", "ц", "KeyW");
+  page.frame();
+  assert.equal(page.state.input.up, true);
+  page.key("keyup", "ц", "KeyW");
+  page.key("keydown", "ы", "KeyS");
+  page.frame();
+  assert.deepEqual([page.state.input.up, page.state.input.down], [false, true]);
+  page.key("keydown", "з", "KeyP");
+  assert.equal(page.overlay.hidden, false);
+});
+
+test("a Latin layout keeps its own letters", () => {
+  const page = openPage();
+  page.go.click();
+  page.key("keydown", "z", "KeyW"); // AZERTY: Z is where W is on QWERTY
+  page.frame();
+  assert.equal(page.state.input.up, false);
+  page.key("keydown", "w", "KeyZ");
+  page.frame();
+  assert.equal(page.state.input.up, true);
+});
+
+test("a key pressed before Shift and released after it does not stick", () => {
+  const page = openPage();
+  page.go.click();
+  page.key("keydown", "w", "KeyW");
+  page.key("keyup", "W", "KeyW");
+  page.frame();
+  assert.equal(page.state.input.up, false);
+});

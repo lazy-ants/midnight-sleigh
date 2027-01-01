@@ -42,7 +42,7 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", resi
 let running = false;
 let last = 0;
 let t = 0; // wall-clock seconds, for animation only
-const keys = new Set();
+const keys = new Map(); // what is held down: physical key -> its name from keyName()
 let pointerY = null;
 let dropQueued = false;
 let paused = false; // set while the night waits, for example in a background tab
@@ -432,13 +432,14 @@ function handleEvents(v) {
   }
 }
 function inputFor(v) {
-  let up = keys.has("ArrowUp") || keys.has("w") || keys.has("W");
-  let down = keys.has("ArrowDown") || keys.has("s") || keys.has("S");
+  const held = new Set(keys.values());
+  let up = held.has("ArrowUp") || held.has("w");
+  let down = held.has("ArrowDown") || held.has("s");
   if (pointerY !== null && v) {
     if (pointerY < v.sleighY - 8) up = true; else if (pointerY > v.sleighY + 8) down = true;
   }
   up = up || padUp; down = down || padDown;
-  const drop = dropQueued || keys.has(" ") || padDrop;
+  const drop = dropQueued || held.has(" ") || padDrop;
   dropQueued = false;
   return [up, down, drop];
 }
@@ -584,18 +585,25 @@ if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.stan
   open.addEventListener("click", () => { help.hidden = false; });
   document.getElementById("iosClose").addEventListener("click", () => { help.hidden = true; });
 }
+// The lower-case Latin letter of a key. A Cyrillic or Greek layout has none, so there the place of the key counts.
+function keyName(e) {
+  if (/^[a-z]$/i.test(e.key)) return e.key.toLowerCase();
+  const place = e.key.length === 1 && /^Key([A-Z])$/.exec(e.code);
+  return place ? place[1].toLowerCase() : e.key;
+}
 addEventListener("keydown", e => {
+  const key = keyName(e);
   // A focused button on a card clicks itself on these keys. Acting here too would resume and then restart.
   if ((e.key === "Enter" || e.key === " ") && e.target?.closest?.("#overlay button, #iosHelp button")) return;
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-  if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
+  if ((e.key === "Enter" || key === "r") && !running && !goButton.disabled) { start(); return; }
   if (e.key === "Enter" && paused) { resumeGame(); return; }
-  if ((e.key === "m" || e.key === "M") && !e.repeat) { setMuted(!muted); return; }
-  if ((e.key === "p" || e.key === "P" || e.key === "Escape") && !e.repeat) { if (paused) resumeGame(); else pauseGame(); return; }
-  if ((e.key === "f" || e.key === "F") && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
-  keys.add(e.key);
+  if (key === "m" && !e.repeat) { setMuted(!muted); return; }
+  if ((key === "p" || e.key === "Escape") && !e.repeat) { if (paused) resumeGame(); else pauseGame(); return; }
+  if (key === "f" && !e.repeat) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
+  keys.set(e.code || key, key);
 });
-addEventListener("keyup", e => keys.delete(e.key));
+addEventListener("keyup", e => keys.delete(e.code || keyName(e)));
 function pointerPos(e) { const r = canvas.getBoundingClientRect(); return (e.clientY - r.top) * H / r.height - extra; }
 canvas.addEventListener("pointerdown", e => { if (e.pointerType === "touch") return; pointerY = pointerPos(e); dropQueued = true; });
 canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && e.buttons) pointerY = pointerPos(e); });
