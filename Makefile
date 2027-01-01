@@ -1,7 +1,7 @@
 # Build the playable page into dist/. Needs Go only.
 GO ?= go
 
-.PHONY: web test smoke serve clean
+.PHONY: web test test-page smoke serve clean
 
 web:
 	rm -rf dist && mkdir -p dist
@@ -18,6 +18,10 @@ web:
 test:
 	$(GO) vet ./...
 	$(GO) test -race ./...
+
+# Tests the page script against a stub page. Needs Node 18 or newer.
+test-page:
+	node --test scripts/page.test.mjs
 
 # Plays a few frames of the built wasm in Node. Needs Node 18 or newer.
 smoke: web

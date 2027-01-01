@@ -494,7 +494,9 @@ function ensureAudio() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { audio = null; } }
   if (audio && audio.state === "suspended") audio.resume();
 }
+let endCard; // the timer that shows the end card
 function start() {
+  clearTimeout(endCard);
   ensureAudio();
   if (window.matchMedia("(pointer: coarse)").matches) { lockLandscape(); if (canFullscreen && !isFullscreen()) toggleFullscreen(); }
   window.newGame(Math.floor(Math.random() * 2 ** 32));
@@ -519,7 +521,7 @@ function finish() {
   document.getElementById("stats").textContent =
     `${record ? "New best! " : ""}Score ${view.score} · best ${best} · ${view.delivered} chimneys (${view.perfect} dead centre) · longest chain ${view.bestCombo} · ${view.grinches} Grinches won over`;
   goButton.textContent = "Fly again";
-  setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
+  endCard = setTimeout(() => { overlay.hidden = false; }, won ? 2500 : 600);
 }
 function pauseGame() {
   if (!running || paused) return;

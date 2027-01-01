@@ -39,6 +39,7 @@ You need Go 1.26 or newer. There are no other dependencies.
 ```sh
 make serve    # builds dist/ and serves it on http://localhost:8080
 make test     # go vet and go test -race
+make test-page  # tests the page script in Node (Node 18 or newer)
 make smoke    # builds dist/ and plays a few frames of the wasm in Node (Node 18 or newer)
 make web      # only builds dist/
 ```
@@ -53,6 +54,8 @@ make web      # only builds dist/
 ## Tests
 
 `go test ./...` covers scoring, chimneys, lives, the clock, determinism, the wide-screen village and the Grinch's behaviour. An autopilot test plays 20 whole nights with a crude bot and fails if the game becomes impossible to win, or if a night can be won without dropping a single present.
+
+`scripts/page.test.mjs` runs `web/game.js` against a stub page and checks the keys, the cards over the game and what happens when the browser refuses to store the score.
 
 ## License
 

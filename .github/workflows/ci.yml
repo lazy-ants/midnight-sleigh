@@ -17,6 +17,8 @@ jobs:
       - run: go test -race ./...
       - name: Vet the WebAssembly entry point
         run: GOOS=js GOARCH=wasm go vet ./cmd/...
+      - name: Test the page script
+        run: node --test scripts/page.test.mjs
       - name: The WebAssembly build compiles
         run: make web
       - name: Play a few frames of the built game in Node
