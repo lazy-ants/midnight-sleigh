@@ -129,3 +129,24 @@ test("a key pressed before Shift and released after it does not stick", () => {
   page.frame();
   assert.equal(page.state.input.up, false);
 });
+
+test("the game runs when the browser refuses to store anything", () => {
+  const page = openPage({ localStorage: () => { throw new Error("SecurityError"); } });
+  assert.equal(page.go.disabled, false);
+  page.go.click();
+  page.state.phase = "won";
+  page.frame();
+  page.runTimers();
+  assert.equal(page.overlay.hidden, false);
+  page.go.click();
+  page.frame();
+  assert.equal(page.state.nights, 2);
+});
+
+test("the best score is stored", () => {
+  const page = openPage();
+  page.go.click();
+  page.state.phase = "won";
+  page.frame();
+  assert.equal(page.stored.get("midnight-sleigh-best"), "120");
+});

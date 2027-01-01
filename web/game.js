@@ -11,6 +11,10 @@ const ctx = canvas.getContext("2d");
 const overlay = document.getElementById("overlay");
 const goButton = document.getElementById("go");
 
+// A browser that blocks site data throws on any use of localStorage. The game goes on without it.
+function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch { /* not stored */ } }
+
 let view = null;
 let scale = 1;
 function measureSafeAreas() {
@@ -50,7 +54,7 @@ let padUp = false, padDown = false, padDrop = false; // the on-screen buttons on
 let padL = 0, padR = 0, padT = 0, padB = 0; // safe areas (notch, home bar) in CSS pixels
 const touchUI = window.matchMedia("(pointer: coarse)").matches;
 const portraitOnPhone = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
-let best = Number(localStorage.getItem("midnight-sleigh-best") || 0);
+let best = Number(load("midnight-sleigh-best") || 0);
 let particles = [];
 let popups = [];
 let flash = 0;
@@ -63,7 +67,7 @@ let scoreGain = null; // the last award, shown next to the score for a moment
 
 // ---- sound -------------------------------------------------------------
 var audio = null;
-let muted = localStorage.getItem("midnight-sleigh-muted") === "1";
+let muted = load("midnight-sleigh-muted") === "1";
 function tone(freq, length, type = "sine", gain = 0.06, delay = 0) {
   if (!audio || muted) return;
   const o = audio.createOscillator(), g = audio.createGain();
@@ -513,7 +517,7 @@ function finish() {
   const won = view.phase === "won";
   const record = view.newBest;
   best = Math.max(best, view.score);
-  localStorage.setItem("midnight-sleigh-best", String(best));
+  save("midnight-sleigh-best", String(best));
   sound(won ? "won" : "lost");
   document.getElementById("title").textContent = won ? "Happy New Year!" : "The sleigh went down";
   document.getElementById("lead").textContent = won
@@ -551,7 +555,7 @@ function hold(id, set) {
 }
 const muteBtn = document.getElementById("muteBtn");
 function setMuted(m) {
-  muted = m; localStorage.setItem("midnight-sleigh-muted", m ? "1" : "0");
+  muted = m; save("midnight-sleigh-muted", m ? "1" : "0");
   muteBtn.textContent = m ? "🔇" : "🔊";
 }
 setMuted(muted);
