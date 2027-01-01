@@ -585,6 +585,8 @@ if (/iPhone|iPod/.test(navigator.userAgent) && !canFullscreen && !navigator.stan
   document.getElementById("iosClose").addEventListener("click", () => { help.hidden = true; });
 }
 addEventListener("keydown", e => {
+  // A focused button on a card clicks itself on these keys. Acting here too would resume and then restart.
+  if ((e.key === "Enter" || e.key === " ") && e.target?.closest?.("#overlay button, #iosHelp button")) return;
   if ([" ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
   if ((e.key === "Enter" || e.key === "r" || e.key === "R") && !running && !goButton.disabled) { start(); return; }
   if (e.key === "Enter" && paused) { resumeGame(); return; }

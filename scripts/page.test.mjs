@@ -76,3 +76,22 @@ test("the end card still appears when nothing is pressed", () => {
   page.runTimers();
   assert.equal(page.overlay.hidden, false);
 });
+
+test("Enter on the focused Resume button goes on with the night", () => {
+  const page = openPage();
+  page.go.click();
+  page.key("keydown", "Escape");
+  const enter = page.key("keydown", "Enter", "Enter", page.go);
+  if (!enter.prevented) page.go.click(); // what a browser does next
+  assert.equal(page.state.nights, 1);
+  assert.equal(page.overlay.hidden, true);
+});
+
+test("Enter without focus starts a night and resumes it", () => {
+  const page = openPage();
+  page.key("keydown", "Enter");
+  page.key("keydown", "Escape");
+  page.key("keydown", "Enter");
+  assert.equal(page.state.nights, 1);
+  assert.equal(page.overlay.hidden, true);
+});
